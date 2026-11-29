@@ -1505,14 +1505,14 @@ export function ModernSettingsView({
       >
         <DialogContent className="max-w-lg rounded-3xl border border-white/10 bg-surface p-6 space-y-4">
           <DialogHeader>
-            <DialogTitle className="font-display text-xl font-bold">About Daily Spark</DialogTitle>
+            <DialogTitle className="font-display text-xl font-bold pr-8">About Daily Spark</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               A calm, honest habit tracker built for lasting consistency.
             </DialogDescription>
           </DialogHeader>
 
 
-          <div className="space-y-3 pt-2 text-sm text-muted-foreground">
+          <div className="min-w-0 space-y-3 pt-2 text-sm text-muted-foreground">
             <div className="p-4 rounded-2xl bg-surface-2 border border-white/5 space-y-2.5">
               <div className="flex flex-col gap-1 border-b border-border/40 pb-3 last:border-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4 [&>span:last-child]:sm:max-w-[60%] [&>span:last-child]:sm:text-right">
                 <span className="text-foreground font-semibold">Version</span>
@@ -1539,9 +1539,9 @@ export function ModernSettingsView({
               </div>
             </div>
 
-            <section className="space-y-3 rounded-2xl border border-border bg-surface-2 p-4" aria-label="App updates">
+            <section className="min-w-0 space-y-3 rounded-2xl border border-border bg-surface-2 p-4" aria-label="App updates">
               <h3 className="font-semibold text-foreground">App updates</h3>
-              <Button variant="outline" onClick={checkUpdate} disabled={updateStatus === "Checking for updates..."}>Check for updates</Button>
+              <Button variant="outline" className="h-auto min-h-11 whitespace-normal text-center" onClick={checkUpdate} disabled={updateStatus === "Checking for updates..."}>Check for updates</Button>
               {updateStatus && <p role="status" className="text-sm">{updateStatus}</p>}
               {update && <>
                 {update.notes && <p className="max-h-48 overflow-y-auto whitespace-pre-wrap text-sm">{update.notes}</p>}
@@ -1551,7 +1551,7 @@ export function ModernSettingsView({
                 }}>{update.downloadUrl ? "Download update" : "View release and downloads"}</a>
               </>}
               <p className="text-xs leading-relaxed">Install updates over this app to keep your data. Returning to an older version may require restoring the pre-update backup.</p>
-              {readUpgradeCheckpoint() && <Button variant="outline" onClick={exportRecovery}>Export pre-update recovery backup</Button>}
+              {readUpgradeCheckpoint() && <Button variant="outline" className="h-auto min-h-11 w-full whitespace-normal text-center" onClick={exportRecovery}>Export pre-update recovery backup</Button>}
             </section>
 
             {/* In-app Legal Dialog Triggers */}
