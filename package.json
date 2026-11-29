@@ -1,7 +1,7 @@
 {
   "name": "daily-spark",
   "private": true,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -18,10 +18,10 @@
     "test:watch": "vitest --root ."
   },
   "dependencies": {
-    "@capacitor/android": "8.0.2",
+    "@capacitor/android": "8.6.3",
     "@capacitor/app": "8.0.0",
-    "@capacitor/cli": "8.0.2",
-    "@capacitor/core": "8.0.2",
+    "@capacitor/cli": "8.6.3",
+    "@capacitor/core": "8.6.3",
     "@capacitor/dialog": "8.0.0",
     "@capacitor/filesystem": "^8.0.0",
     "@capacitor/haptics": "^8.0.0",
@@ -78,8 +78,7 @@
     "tailwindcss": "^4.2.1",
     "tw-animate-css": "^1.3.4",
     "vaul": "^1.1.2",
-    "vite-tsconfig-paths": "^6.0.2",
-    "zod": "^3.25.76"
+    "vite-tsconfig-paths": "^6.0.2"
   },
   "devDependencies": {
     "@emnapi/core": "^1.11.3",

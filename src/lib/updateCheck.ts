@@ -1,3 +1,4 @@
+import { APP_VERSION } from "./appVersion";
 import { Capacitor } from "@capacitor/core";
 import { SITE } from "@/lib/site";
 
@@ -10,6 +11,8 @@ export const UPDATE_STORAGE_KEYS = {
 export interface AvailableUpdate {
   version: string;
   url: string;
+  notes?: string;
+  downloadUrl?: string;
 }
 
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 hours
@@ -43,17 +46,11 @@ export function isTauriDesktop(): boolean {
 }
 
 export function isNativeOrDesktop(): boolean {
-  return Capacitor.isNativePlatform() || isTauriDesktop();
+  return Capacitor.isNativePlatform() || isTauriDesktop() || (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("launcher") === "desktop");
 }
 
 export function getInstalledAppVersion(): string {
-  if (Capacitor.isNativePlatform()) {
-    return SITE.apk.version;
-  }
-  if (isTauriDesktop()) {
-    return SITE.desktop.version;
-  }
-  return SITE.webVersion;
+  return APP_VERSION;
 }
 
 export function dismissAppUpdate(version: string): void {
@@ -71,7 +68,7 @@ function readCachedRelease(): AvailableUpdate | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<AvailableUpdate>;
     if (typeof parsed.version === "string" && typeof parsed.url === "string") {
-      return { version: parsed.version, url: parsed.url };
+      return { version: parsed.version, url: parsed.url, ...(typeof parsed.notes === "string" ? { notes: parsed.notes } : {}), ...(typeof parsed.downloadUrl === "string" ? { downloadUrl: parsed.downloadUrl } : {}) };
     }
   } catch {
     /* ignore */
@@ -82,12 +79,13 @@ function readCachedRelease(): AvailableUpdate | null {
 function toAvailableIfNewer(
   release: AvailableUpdate | null,
   currentVersion: string,
+  force = false,
 ): AvailableUpdate | null {
   if (!release) return null;
   if (compareSemver(release.version, currentVersion) <= 0) return null;
   try {
     const dismissed = localStorage.getItem(UPDATE_STORAGE_KEYS.dismissedVersion);
-    if (dismissed === release.version) return null;
+    if (!force && dismissed === release.version) return null;
   } catch {
     /* ignore */
   }
@@ -140,6 +138,8 @@ export async function checkForNativeOrDesktopUpdate(options?: {
       html_url?: unknown;
       draft?: unknown;
       prerelease?: unknown;
+      body?: unknown;
+      assets?: { name: string; browser_download_url: string }[];
     };
     if (data.draft === true || data.prerelease === true) return null;
     if (typeof data.tag_name !== "string") return null;
@@ -152,6 +152,13 @@ export async function checkForNativeOrDesktopUpdate(options?: {
           : SITE.releases,
     };
 
+    if (typeof data.body === "string" && data.body.trim()) release.notes = data.body.slice(0, 12000);
+    const platform = Capacitor.getPlatform();
+    const agent = navigator.userAgent;
+    const pattern = platform === "android" ? /(?:universal.*\.apk$|Daily-Spark.*\.apk$)/i : /Windows/i.test(agent) ? /windows.*\.(?:zip|msi|exe)$/i : /Mac/i.test(agent) ? /\.(?:dmg|app\.tar\.gz)$/i : /linux.*\.(?:tar\.gz|deb|AppImage)$/i;
+    const asset = Array.isArray(data.assets) ? data.assets.find(asset => pattern.test(asset.name) && asset.browser_download_url.startsWith("https://github.com/sahaya-savari/daily-spark/releases/download/")) : undefined;
+    if (asset) release.downloadUrl = asset.browser_download_url;
+
     try {
       localStorage.setItem(UPDATE_STORAGE_KEYS.lastCheck, String(now));
       localStorage.setItem(UPDATE_STORAGE_KEYS.cachedRelease, JSON.stringify(release));
@@ -159,7 +166,7 @@ export async function checkForNativeOrDesktopUpdate(options?: {
       /* ignore */
     }
 
-    return toAvailableIfNewer(release, currentVersion);
+    return toAvailableIfNewer(release, currentVersion, options?.force);
   } catch {
     return toAvailableIfNewer(readCachedRelease(), currentVersion);
   } finally {

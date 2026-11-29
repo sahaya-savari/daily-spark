@@ -46,6 +46,13 @@ function copyFolderSync(from, to) {
   });
 }
 
+fs.writeFileSync(path.join(windowsDir, "README.txt"), `Daily Spark ${version}
+Extract the entire archive, then run Daily-Spark.exe from the extracted folder.
+This portable launcher opens the app in your default browser with a local offline server.
+Keep using the same browser profile to access your saved habits.
+For upgrades from older portable versions, export a Full Backup first and restore it in the updated app if needed.
+`);
+
 console.log("Bundling production web assets into desktop runners...");
 copyFolderSync(distDir, path.join(windowsDir, "resources", "app"));
 copyFolderSync(distDir, path.join(linuxDir, "resources", "daily-spark"));
@@ -84,11 +91,8 @@ namespace DailySpark
                 return;
             }
 
-            // Start lightweight local server on random available loopback port
-            TcpListener l = new TcpListener(IPAddress.Loopback, 0);
-            l.Start();
-            int port = ((IPEndPoint)l.LocalEndpoint).Port;
-            l.Stop();
+            // Stable origin preserves browser storage across app restarts and upgrades.
+            int port = 47831;
 
             HttpListener listener = new HttpListener();
             string prefix = string.Format("http://localhost:{0}/", port);
@@ -100,7 +104,6 @@ namespace DailySpark
             catch (Exception ex)
             {
                 MessageBox.Show("Could not start local offline listener: " + ex.Message, "Daily Spark", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                Process.Start(indexPath);
                 return;
             }
 
@@ -122,7 +125,11 @@ namespace DailySpark
                                 if (rawPath.StartsWith("daily-spark/")) rawPath = rawPath.Substring("daily-spark/".Length);
                                 if (string.IsNullOrEmpty(rawPath)) rawPath = "index.html";
 
-                                string filePath = Path.Combine(appDir, rawPath.Replace('/', Path.DirectorySeparatorChar));
+                                string filePath = Path.GetFullPath(Path.Combine(appDir, rawPath.Replace('/', Path.DirectorySeparatorChar)));
+                                string allowedRoot = Path.GetFullPath(appDir).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                                if (!filePath.StartsWith(allowedRoot, StringComparison.OrdinalIgnoreCase)) {
+                                    ctx.Response.StatusCode = 403; ctx.Response.Close(); return;
+                                }
                                 if (!File.Exists(filePath))
                                 {
                                     // SPA fallback to index.html for client-side routing
@@ -163,7 +170,7 @@ namespace DailySpark
             tray.Text = "Daily Spark";
             tray.Visible = true;
             ContextMenu menu = new ContextMenu();
-            menu.MenuItems.Add("Open Daily Spark", (s, e) => Process.Start(prefix + "daily-spark/app"));
+            menu.MenuItems.Add("Open Daily Spark", (s, e) => Process.Start(prefix + "?launcher=desktop"));
             menu.MenuItems.Add("Exit", (s, e) =>
             {
                 try { listener.Stop(); } catch { }
@@ -172,7 +179,7 @@ namespace DailySpark
             });
             tray.ContextMenu = menu;
             tray.ShowBalloonTip(2500, "Daily Spark is ready", "Running privately in your default browser.", ToolTipIcon.Info);
-            Process.Start(prefix + "daily-spark/app");
+            Process.Start(prefix + "?launcher=desktop");
             Application.ApplicationExit += (s, e) => { try { listener.Stop(); } catch { } tray.Dispose(); };
             Application.Run();
         }
@@ -221,7 +228,7 @@ console.log("Building Linux Standalone Package (.tar.gz)...");
 // Linux shell launcher
 const linuxSh = `#!/usr/bin/env bash
 SCRIPT_DIR="$(cd "$(dirname "\${BASH_SOURCE[0]}")" && pwd)"
-SERVE_DIR="$SCRIPT_DIR/resources"
+SERVE_DIR="$SCRIPT_DIR/resources/daily-spark"
 PORT=8765
 
 if ! command -v python3 >/dev/null 2>&1; then
@@ -234,7 +241,7 @@ python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$SERVE_DIR" >/tmp/d
 SERVER_PID=$!
 trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT INT TERM
 sleep 1
-APP_URL="http://127.0.0.1:$PORT/daily-spark/app"
+APP_URL="http://127.0.0.1:$PORT/?launcher=desktop"
 
 if command -v xdg-open >/dev/null 2>&1; then
   xdg-open "$APP_URL"
@@ -267,11 +274,6 @@ console.log(`Packaging ${linuxTarPath}...`);
 execSync(`tar -czf "${linuxTarPath}" -C "${desktopOutputDir}" "Daily-Spark-${version}-linux"`, {
   stdio: "inherit",
 });
-
-// Copy compiled Windows executable to dist-desktop root for direct single-file download
-if (fs.existsSync(winExePath)) {
-  fs.copyFileSync(winExePath, path.join(desktopOutputDir, `Daily-Spark-v${version}-windows.exe`));
-}
 
 // Clean up intermediate uncompressed dirs to save space
 console.log("\nDesktop packages generated successfully in dist-desktop/:\n");

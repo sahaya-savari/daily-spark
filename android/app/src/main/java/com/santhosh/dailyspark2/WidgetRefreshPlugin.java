@@ -11,8 +11,21 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 @CapacitorPlugin(name = "WidgetRefresh")
 public class WidgetRefreshPlugin extends Plugin {
+    @PluginMethod public void writeSnapshot(PluginCall call) {
+        try { WidgetActions.write(getContext(), call.getString("data", "{}")); call.resolve(); }
+        catch (Exception e) { call.reject("Could not save widget snapshot", e); }
+    }
+    @PluginMethod public void pendingActions(PluginCall call) {
+        try { JSObject result = new JSObject(); result.put("actions", WidgetActions.pending(getContext())); call.resolve(result); }
+        catch (Exception e) { call.reject("Could not read widget actions", e); }
+    }
+    @PluginMethod public void acknowledge(PluginCall call) {
+        try { WidgetActions.acknowledge(getContext(), call.getArray("ids")); call.resolve(); }
+        catch (Exception e) { call.reject("Could not acknowledge widget actions", e); }
+    }
     @PluginMethod
     public void refresh(PluginCall call) {
+        TodayWidgetProvider.scheduleRollover(getContext());
         TodayWidgetProvider.updateAllWidgets(getContext());
         StreakWidgetProvider.updateAllWidgets(getContext());
         HeatmapWidgetProvider.updateAllWidgets(getContext());

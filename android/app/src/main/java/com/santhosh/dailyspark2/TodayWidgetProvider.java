@@ -19,27 +19,49 @@ import java.nio.charset.StandardCharsets;
 public class TodayWidgetProvider extends AppWidgetProvider {
 
     public static final String ACTION_CHECKIN_HABIT = "com.santhosh.dailyspark2.ACTION_CHECKIN_HABIT";
+    public static final String ACTION_REFRESH = "com.santhosh.dailyspark2.WIDGET_ROLLOVER";
     public static final String EXTRA_HABIT_ID = "extra_habit_id";
 
     @Override
     public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
+        scheduleRollover(context);
         for (int appWidgetId : appWidgetIds) {
             updateWidget(context, appWidgetManager, appWidgetId);
         }
     }
 
     @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager manager, int id, android.os.Bundle options) {
+        updateWidget(context, manager, id);
+    }
+
+    @Override
     public void onReceive(Context context, Intent intent) {
         super.onReceive(context, intent);
+        if (ACTION_REFRESH.equals(intent.getAction()) || Intent.ACTION_TIME_CHANGED.equals(intent.getAction()) || Intent.ACTION_TIMEZONE_CHANGED.equals(intent.getAction()) || Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
+            updateAllWidgets(context); StreakWidgetProvider.updateAllWidgets(context); HeatmapWidgetProvider.updateAllWidgets(context); scheduleRollover(context);
+        }
         if (ACTION_CHECKIN_HABIT.equals(intent.getAction())) {
-            // Launch main app with checkin action
-            Intent launchIntent = new Intent(context, MainActivity.class);
-            launchIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            launchIntent.putExtra(EXTRA_HABIT_ID, intent.getStringExtra(EXTRA_HABIT_ID));
-            context.startActivity(launchIntent);
+            try {
+                JSONObject snapshot = WidgetActions.snapshot(context);
+                if (snapshot.optBoolean("lockEnabled", true)) return;
+                WidgetActions.enqueue(context, intent);
+                // A tap on an old day refreshes the launcher even when the dated action is rejected.
+                updateAllWidgets(context); StreakWidgetProvider.updateAllWidgets(context); HeatmapWidgetProvider.updateAllWidgets(context);
+            } catch (Exception ignored) { }
+
         }
     }
 
+    static void scheduleRollover(Context context) {
+        try {
+            JSONObject data=WidgetActions.effectiveSnapshot(context);
+            Intent intent=new Intent(context,TodayWidgetProvider.class).setAction(ACTION_REFRESH);
+            PendingIntent pending=PendingIntent.getBroadcast(context,9001,intent,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            android.app.AlarmManager alarms=(android.app.AlarmManager)context.getSystemService(Context.ALARM_SERVICE);
+            alarms.set(android.app.AlarmManager.RTC_WAKEUP, data.optLong("expiresAt"), pending);
+        } catch(Exception ignored) { }
+    }
     public static void updateAllWidgets(Context context) {
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, TodayWidgetProvider.class));
@@ -50,6 +72,8 @@ public class TodayWidgetProvider extends AppWidgetProvider {
 
     private static void updateWidget(Context context, AppWidgetManager manager, int appWidgetId) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_today);
+        int height = manager.getAppWidgetOptions(appWidgetId).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 200);
+        int visibleRows = Math.max(1, Math.min(3, (height - 64) / 44));
         WidgetThemePalette palette = WidgetThemePalette.forMode("classic");
 
         // Click on widget opens app
@@ -72,28 +96,39 @@ public class TodayWidgetProvider extends AppWidgetProvider {
                 fis.close();
 
                 if (read > 0) {
-                    JSONObject json = new JSONObject(new String(data, StandardCharsets.UTF_8));
+                    JSONObject json = WidgetActions.effectiveSnapshot(context);
                     palette = WidgetThemePalette.forMode(json.optString("themeMode", "classic"));
                     int overallStreak = json.optInt("overallStreak", 0);
                     views.setTextViewText(R.id.widget_today_streak_badge, "🔥 " + overallStreak);
 
                     JSONArray pendingList = json.optJSONArray("pendingHabits");
+                    boolean expired = System.currentTimeMillis() >= json.optLong("expiresAt");
                     if (pendingList != null && pendingList.length() > 0) {
                         int[] itemIds = { R.id.widget_today_item_1, R.id.widget_today_item_2, R.id.widget_today_item_3 };
                         for (int i = 0; i < itemIds.length; i++) {
-                            if (i < pendingList.length()) {
+                            if (i < pendingList.length() && i < visibleRows) {
                                 JSONObject item = pendingList.getJSONObject(i);
                                 String name = item.optString("name", "Habit");
                                 String emoji = item.optString("emoji", "⚡");
                                 views.setViewVisibility(itemIds[i], View.VISIBLE);
-                                views.setTextViewText(itemIds[i], emoji + "  " + name);
+                                views.setTextViewText(itemIds[i], "\u2610  " + emoji + "  " + name);
+                                views.setContentDescription(itemIds[i], "Check in " + name);
+                                Intent action = new Intent(context, json.optBoolean("lockEnabled", true) || !"boolean".equals(item.optString("kind", "boolean")) ? MainActivity.class : TodayWidgetProvider.class);
+                                action.setAction(ACTION_CHECKIN_HABIT);
+                                action.setData(android.net.Uri.parse("dailyspark://widget/" + json.optString("day") + "/" + android.net.Uri.encode(item.optString("id"))));
+                                action.putExtra(EXTRA_HABIT_ID, item.optString("id"));
+                                action.putExtra("day", json.optString("day"));
+                                boolean open = json.optBoolean("lockEnabled", true) || !"boolean".equals(item.optString("kind", "boolean"));
+                                PendingIntent pending = open ? PendingIntent.getActivity(context, 0, action, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE) : PendingIntent.getBroadcast(context, 0, action, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                                views.setOnClickPendingIntent(itemIds[i], pending);
                             } else {
                                 views.setViewVisibility(itemIds[i], View.GONE);
                             }
                         }
                     } else {
                         views.setViewVisibility(R.id.widget_today_item_1, View.VISIBLE);
-                        views.setTextViewText(R.id.widget_today_item_1, "🎉 All habits complete for today!");
+                        views.setTextViewText(R.id.widget_today_item_1, expired ? "Open Daily Spark to refresh today" : "No pending habits. Open Daily Spark");
+                        views.setOnClickPendingIntent(R.id.widget_today_item_1, pendingOpen);
                         views.setViewVisibility(R.id.widget_today_item_2, View.GONE);
                         views.setViewVisibility(R.id.widget_today_item_3, View.GONE);
                     }

@@ -1,3 +1,4 @@
+import { todayKey } from "./dates";
 import { DEFAULT_SETTINGS } from "./types";
 import { isHabitDueToday } from "./logic";
 import { describe, expect, it, beforeEach, vi } from "vitest";
@@ -290,4 +291,55 @@ describe("habit store", () => {
     stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.habits)!);
     expect(stored[0].snoozedUntil).toBeUndefined();
   });
+  it("reconciles a widget completion once and ignores old or paused actions", () => {
+    const habit = habitActions.add({ name: "Widget fixture", emoji: "W" });
+    const day = todayKey(new Date());
+    expect(habitActions.applyWidgetCompletion(habit.id, day)).toBe(true);
+    expect(habitActions.applyWidgetCompletion(habit.id, day)).toBe(true);
+    let stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.habits)!)[0];
+    expect(stored.completedDates).toEqual([day]);
+    habitActions.toggleToday(habit.id);
+    habitActions.pause(habit.id);
+    habitActions.applyWidgetCompletion(habit.id, day);
+    habitActions.applyWidgetCompletion(habit.id, "2000-01-01");
+    stored = JSON.parse(localStorage.getItem(STORAGE_KEYS.habits)!)[0];
+    expect(stored.completedDates).toEqual([]);
+  });
+  it("does not acknowledge a widget completion when storage rejects the write", () => {
+    const habit = habitActions.add({ name: "Widget storage failure", emoji: "W" });
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("full"); });
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try { expect(habitActions.applyWidgetCompletion(habit.id, todayKey(new Date()))).toBe(false); }
+    finally { spy.mockRestore(); error.mockRestore(); }
+  });
+
+  it("rolls back partial ordinary saves when a later storage key fails", () => {
+    const habit = habitActions.add({ name: "Preserve me", emoji: "P" });
+    const before = localStorage.getItem(STORAGE_KEYS.habits);
+    const original = Storage.prototype.setItem;
+    const spy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function(this: Storage, key, value) {
+      if (key === STORAGE_KEYS.settings) throw new Error("quota");
+      return original.call(this, key, value);
+    });
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      habitActions.toggleToday(habit.id);
+      expect(localStorage.getItem(STORAGE_KEYS.habits)).toBe(before);
+    } finally { spy.mockRestore(); errors.mockRestore(); }
+  });
+
+  it("retains a native widget completion when the app opens on a later day", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(2026,10,28,10));
+      const habit=habitActions.add({name:"Offline widget",emoji:"W"});
+      vi.setSystemTime(new Date(2026,10,30,10));
+      habitActions.applyWidgetCompletion(habit.id,"2026-11-28");
+      habitActions.applyWidgetCompletion(habit.id,"2026-11-29");
+      const saved=JSON.parse(localStorage.getItem(STORAGE_KEYS.habits)!).find((h:{id:string})=>h.id===habit.id);
+      expect(saved.completedDates).toEqual(["2026-11-28","2026-11-29"]);
+      expect(saved.currentStreak).toBe(2);
+    } finally {vi.useRealTimers();}
+  });
+
 });

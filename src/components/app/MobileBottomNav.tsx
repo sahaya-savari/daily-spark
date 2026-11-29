@@ -27,10 +27,10 @@ export function MobileBottomNav({
       aria-label="Mobile navigation"
       className={cn(
         !embedded && "lg:hidden",
-        "z-30 flex items-center justify-between rounded-full border border-border/40 bg-surface/90 px-1 sm:px-3 backdrop-blur-xl shadow-lg",
+        "z-30 flex items-center justify-between rounded-2xl border border-border/60 bg-surface px-1 sm:px-3 shadow-sm",
         embedded
-          ? "absolute inset-x-3.5 bottom-3.5 h-[72px]"
-          : "fixed left-1/2 -translate-x-1/2 bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] h-[72px] w-[calc(100%-1rem)] max-w-lg"
+          ? "absolute inset-x-3.5 bottom-3.5 h-[64px]"
+          : "fixed left-1/2 -translate-x-1/2 bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] h-[64px] w-[calc(100%-1rem)] max-w-lg"
       )}
     >
       {/* 1. Today */}
@@ -72,8 +72,8 @@ export function MobileBottomNav({
         variant="fab"
         size="fab"
         onClick={onAddClick}
-        style={{ boxShadow: "0 4px 22px var(--ember-glow)" }}
-        className="size-12 min-h-[48px] min-w-[48px] shrink-0 rounded-full bg-gradient-to-tr from-ember to-heat-4 text-white border border-ember/30 hover:brightness-110 active:scale-95 flex items-center justify-center p-0 mx-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember cursor-pointer"
+
+        className="size-12 min-h-[48px] min-w-[48px] shrink-0 rounded-full bg-ember text-white border border-ember/30 hover:brightness-110 active:scale-95 flex items-center justify-center p-0 mx-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember cursor-pointer"
         aria-label="Add new habit, collection, or note"
       >
         <Plus className="size-6 text-white" strokeWidth={2.5} />

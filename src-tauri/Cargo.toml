@@ -1,6 +1,6 @@
 [package]
 name = "daily-spark"
-version = "1.0.2"
+version = "1.0.3"
 description = "A calm, offline-first habit and streak tracker"
 authors = ["Daily Spark Team"]
 edition = "2021"

@@ -70,7 +70,7 @@ public class HeatmapWidgetProvider extends AppWidgetProvider {
                 int read = fis.read(data);
                 fis.close();
                 if (read > 0) {
-                    JSONObject json = new JSONObject(new String(data, StandardCharsets.UTF_8));
+                    JSONObject json = WidgetActions.effectiveSnapshot(context);
                     theme = WidgetThemePalette.forMode(json.optString("themeMode", "classic"));
                     JSONArray arr = json.optJSONArray("recentHeatLevels");
                     if (arr != null) {
@@ -87,10 +87,12 @@ public class HeatmapWidgetProvider extends AppWidgetProvider {
         // Draw 10 columns x 7 rows grid
         int cols = 10;
         int rows = 7;
-        float cellSize = 22f;
-        float gap = 6f;
-        float startX = (width - (cols * (cellSize + gap))) / 2f;
-        float startY = (height - (rows * (cellSize + gap))) / 2f;
+        float gap = 4f;
+        float padding = 6f;
+        float cellSize = Math.min((width - 2 * padding - (cols - 1) * gap) / cols,
+                (height - 2 * padding - (rows - 1) * gap) / rows);
+        float startX = (width - (cols * cellSize + (cols - 1) * gap)) / 2f;
+        float startY = (height - (rows * cellSize + (rows - 1) * gap)) / 2f;
 
         for (int c = 0; c < cols; c++) {
             for (int r = 0; r < rows; r++) {
@@ -108,6 +110,8 @@ public class HeatmapWidgetProvider extends AppWidgetProvider {
 
         views.setInt(R.id.widget_heatmap_container, "setBackgroundColor", theme.background);
         views.setTextColor(R.id.widget_heatmap_score, theme.accent);
+        views.setTextViewText(R.id.widget_heatmap_score, "70 days");
+        views.setContentDescription(R.id.widget_heatmap_image, "Activity over the last 70 days");
         views.setImageViewBitmap(R.id.widget_heatmap_image, bitmap);
         manager.updateAppWidget(appWidgetId, views);
     }

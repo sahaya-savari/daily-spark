@@ -1,4 +1,13 @@
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { useSyncExternalStore } from "react";
+
+const Biometrics = registerPlugin<{
+  isAvailable(): Promise<{ has: boolean; reason: string }>;
+  verifyIdentity(options: { reason: string }): Promise<void>;
+}>("Biometrics");
+let biometricAttempt: Promise<boolean> | null = null;
+let biometricSetupActive = false;
+export function isBiometricPromptActive(): boolean { return biometricSetupActive || biometricAttempt !== null; }
 
 export const LOCK_STORAGE_KEYS = {
   pinHash: "streakflame_pin_hash",
@@ -73,6 +82,9 @@ export function isBiometricEnabled(): boolean {
 
 export async function isPlatformBiometricsAvailable(): Promise<boolean> {
   if (typeof window === "undefined") return false;
+  if (Capacitor.isNativePlatform()) {
+    try { return (await Biometrics.isAvailable()).has; } catch { return false; }
+  }
   try {
     if (
       window.PublicKeyCredential &&
@@ -235,6 +247,16 @@ export const lockActions = {
   },
 
   async registerBiometrics(): Promise<boolean> {
+    if (!isPinSet()) return false;
+    if (Capacitor.isNativePlatform()) {
+      try {
+        if (!(await Biometrics.isAvailable()).has) return false;
+        biometricSetupActive = true;
+        await Biometrics.verifyIdentity({ reason: "Enable biometric unlock" });
+        lockActions.setBiometricEnabled(true);
+        return true;
+      } catch { return false; } finally { biometricSetupActive = false; }
+    }
     if (typeof window === "undefined" || !window.PublicKeyCredential) return false;
     try {
       const challenge = crypto.getRandomValues(new Uint8Array(32));
@@ -255,13 +277,14 @@ export const lockActions = {
           ],
           authenticatorSelection: {
             authenticatorAttachment: "platform",
-            userVerification: "preferred",
+            userVerification: "required",
           },
           timeout: 60000,
         },
       })) as PublicKeyCredential | null;
 
       if (cred) {
+        localStorage.setItem(LOCK_STORAGE_KEYS.biometricCredId, cred.id);
         localStorage.setItem(LOCK_STORAGE_KEYS.biometricEnabled, "true");
         notify();
         return true;
@@ -273,48 +296,30 @@ export const lockActions = {
   },
 
   async authenticateBiometric(): Promise<boolean> {
-    // 1. Try Capacitor native biometrics plugin first if running in native wrapper
-    try {
-      type BiometricPlugin = {
-        verifyIdentity?: (options?: { reason: string }) => Promise<void>;
-      };
-      const cap = (window as unknown as { Capacitor?: { Plugins?: { Biometrics?: BiometricPlugin } } })
-        ?.Capacitor?.Plugins?.Biometrics;
-      if (cap && typeof cap.verifyIdentity === "function") {
-        await cap.verifyIdentity({ reason: "Unlock Daily Spark" });
+    if (!isLockEnabled() || !isBiometricEnabled()) return false;
+    if (biometricAttempt) return biometricAttempt;
+    biometricAttempt = (async () => {
+      try {
+        if (Capacitor.isNativePlatform()) {
+          await Biometrics.verifyIdentity({ reason: "Unlock Daily Spark" });
+        } else {
+          const credentialId = localStorage.getItem(LOCK_STORAGE_KEYS.biometricCredId);
+          if (!window.PublicKeyCredential || !credentialId) return false;
+          const raw = atob(credentialId.replace(/-/g, "+").replace(/_/g, "/"));
+          const assertion = await navigator.credentials.get({ publicKey: {
+            challenge: crypto.getRandomValues(new Uint8Array(32)),
+            allowCredentials: [{ type: "public-key", id: Uint8Array.from(raw, c => c.charCodeAt(0)) }],
+            userVerification: "required", timeout: 60000,
+          } });
+          if (!assertion) return false;
+        }
         sessionLocked = false;
         lastActiveTime = Date.now();
         notify();
         return true;
-      }
-    } catch {
-      /* Fallback to WebAuthn platform biometrics */
-    }
-
-    // 2. WebAuthn platform biometrics (Face ID, Touch ID, Windows Hello, Android Biometrics)
-    if (typeof window !== "undefined" && window.PublicKeyCredential) {
-      try {
-        const challenge = crypto.getRandomValues(new Uint8Array(32));
-        const assertion = await navigator.credentials.get({
-          publicKey: {
-            challenge,
-            userVerification: "preferred",
-            timeout: 60000,
-          },
-        });
-
-        if (assertion) {
-          sessionLocked = false;
-          lastActiveTime = Date.now();
-          notify();
-          return true;
-        }
-      } catch (err) {
-        console.warn("WebAuthn platform biometric check cancelled or failed:", err);
-      }
-    }
-
-    return false;
+      } catch { return false; }
+    })();
+    try { return await biometricAttempt; } finally { biometricAttempt = null; }
   },
 
   init() {

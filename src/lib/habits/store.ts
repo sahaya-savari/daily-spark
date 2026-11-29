@@ -1,3 +1,4 @@
+import { checkpointBeforeVersionChange } from "@/lib/upgradeSafety";
 import { noteActions, NOTES_STORAGE_KEY } from "./notes";
 import { changeSchedule, scheduleOn } from "./schedule";
 import { useSyncExternalStore } from "react";
@@ -9,6 +10,8 @@ import {
   undoToday,
   togglePastDay,
   verifyAndHealIntegrity,
+  isDoneOn,
+  isHabitDueToday,
   reorderHabits,
   reorderHabitsByIds,
   pauseHabit,
@@ -135,6 +138,7 @@ export function runStorageMigrations(): void {
 
 function load() {
   if (state.loaded || typeof window === "undefined") return;
+  checkpointBeforeVersionChange();
   runStorageMigrations();
   const settings = { ...DEFAULT_SETTINGS, ...readJson<Partial<HabitSettings>>(STORAGE_KEYS.settings, {}) };
   const today = todayKey(new Date(), settings.rolloverHour);
@@ -199,8 +203,9 @@ function load() {
   }
 }
 
-function persist() {
-  if (typeof window === "undefined") return;
+function persist(): boolean {
+  if (typeof window === "undefined") return true;
+  const before = [STORAGE_KEYS.habits, STORAGE_KEYS.settings, STORAGE_KEYS.collections].map(key => [key, localStorage.getItem(key)] as const);
   try {
     localStorage.setItem(STORAGE_KEYS.habits, JSON.stringify(state.habits));
     localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings));
@@ -212,15 +217,24 @@ function persist() {
     reconcileNativeReminders(state.habits, state.settings).catch((error) => {
       console.error("[daily-spark] could not reconcile reminders", error);
     });
+    return true;
   } catch (e) {
+    for (const [key, value] of before) {
+      try { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value); }
+      catch (rollbackError) { console.error("[daily-spark] could not roll back storage", rollbackError); }
+    }
     console.error("[daily-spark] could not save", e);
+    window.dispatchEvent(new Event("daily-spark-save-error"));
+    return false;
   }
 }
 
-function set(next: Partial<HabitState>) {
+function set(next: Partial<HabitState>): boolean {
+  const previous = state;
   state = { ...state, ...next };
-  persist();
+  if (!persist()) { state = previous; return false; }
   listeners.forEach((l) => l());
+  return true;
 }
 
 function subscribe(cb: () => void) {
@@ -254,7 +268,7 @@ export function useHabitStore(): HabitState {
 }
 
 function mapHabit(id: string, fn: (h: Habit) => Habit) {
-  set({ habits: state.habits.map((h) => (h.id === id ? fn(h) : h)) });
+  return set({ habits: state.habits.map((h) => (h.id === id ? fn(h) : h)) });
 }
 
 function currentHabitDay(): string {
@@ -277,7 +291,7 @@ export const habitActions = {
     const h = state.habits.find((x) => x.id === id);
     if (!h) return null;
     const done = h.completedDates.includes(today);
-    mapHabit(id, (x) => (done ? undoToday(x, today) : completeToday(x, today)));
+    if (!mapHabit(id, (x) => (done ? undoToday(x, today) : completeToday(x, today)))) return null;
     return done ? "undone" : "done";
   },
   togglePastDay(id: string, targetDate: string) {
@@ -308,11 +322,10 @@ export const habitActions = {
     if (note) dayNotes[day] = note;
     else delete dayNotes[day];
     const saved = { ...next, dayNotes };
-    mapHabit(id, () => saved);
+    if (!mapHabit(id, () => saved)) return null;
     return () => {
       if (state.habits.find((habit) => habit.id === id) !== saved) return false;
-      mapHabit(id, () => previous);
-      return true;
+      return mapHabit(id, () => previous);
     };
   },
   duplicate(id: string): Habit | null {
@@ -425,6 +438,18 @@ export const habitActions = {
         ...next, snoozedUntil: Date.now() + 10 * 60 * 1000,
       };
     });
+  },
+  applyWidgetCompletion(id: string, day: string): boolean {
+    load();
+    const today = currentHabitDay();
+    if (!isValidKey(day) || day > today) return true;
+    const habit = state.habits.find(h => h.id === id);
+    if (!habit || habit.archivedAt || habit.isPaused || (habit.kind && habit.kind !== "boolean")) return true;
+    if (!isDoneOn(habit, day) && !isHabitDueToday(habit, day)) return true;
+    if (isDoneOn(habit, day)) return true;
+    if (habit.createdAt && day < habit.createdAt.slice(0, 10)) return true;
+    const next = state.habits.map(h => h.id === id ? refresh(completeToday(h, day), today) : h);
+    return set({ habits: next });
   },
   refreshAndroidData() {
     load();

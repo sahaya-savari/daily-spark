@@ -1,6 +1,6 @@
 import { normalizeDates, refresh } from "./logic";
 import { todayKey } from "./dates";
-import type { Habit, HabitSettings, StandaloneNote } from "./types";
+import type { Habit, HabitSettings, StandaloneNote, HabitCollection } from "./types";
 
 export interface VaultPayload {
   version: number;
@@ -8,6 +8,7 @@ export interface VaultPayload {
   habits: Habit[];
   notes?: StandaloneNote[];
   settings?: HabitSettings;
+  collections?: HabitCollection[];
 }
 
 export interface EncryptedVaultPackage {

@@ -1,12 +1,16 @@
 import { Capacitor, registerPlugin } from "@capacitor/core";
-import { Filesystem, Directory, Encoding } from "@capacitor/filesystem";
+import { isLockEnabled } from "./lock";
 import { todayKey, addDays } from "./dates";
-import { overallStreak, isDoneOn, isHabitDueToday } from "./logic";
+import { overallStreak, isDoneOn, isHabitDueToday, currentStreak } from "./logic";
 import type { Habit, HabitSettings } from "./types";
 
 export type WidgetKind = "today" | "streak" | "heatmap";
 
+export interface WidgetAction { id: string; habitId: string; day: string; kind: string; }
 interface WidgetRefreshPlugin {
+  writeSnapshot(options: { data: string }): Promise<void>;
+  pendingActions(): Promise<{ actions: WidgetAction[] }>;
+  acknowledge(options: { ids: string[] }): Promise<void>;
   requestPin(options: { kind: WidgetKind }): Promise<{ requested: boolean }>;
   refresh(): Promise<{ refreshed: boolean }>;
 }
@@ -18,7 +22,13 @@ export const WidgetRefresh = registerPlugin<WidgetRefreshPlugin>("WidgetRefresh"
  * Updates context.filesDir/widget_habits.json via Capacitor Filesystem bridge.
  * 100% offline-first, $0 server cost.
  */
-export async function syncWidgetData(habits: Habit[], settings?: HabitSettings): Promise<boolean> {
+let snapshotWrites = Promise.resolve(false);
+export function syncWidgetData(habits: Habit[], settings?: HabitSettings): Promise<boolean> {
+  if (Capacitor.getPlatform() !== "android") return Promise.resolve(false);
+  snapshotWrites = snapshotWrites.catch(() => false).then(() => writeWidgetData(habits, settings));
+  return snapshotWrites;
+}
+async function writeWidgetData(habits: Habit[], settings?: HabitSettings): Promise<boolean> {
   if (!Capacitor.isNativePlatform()) return false;
 
   try {
@@ -28,10 +38,10 @@ export async function syncWidgetData(habits: Habit[], settings?: HabitSettings):
     // Top pending habits for TodayWidget (max 3)
     const pendingHabits = habits
       .filter((h) => !h.archivedAt && !h.isPaused && isHabitDueToday(h, today) && !isDoneOn(h, today))
-      .slice(0, 3)
       .map((h) => ({
         id: h.id,
         name: h.name,
+        kind: h.kind || "boolean",
         emoji: h.emoji || "⚡",
       }));
 
@@ -59,19 +69,28 @@ export async function syncWidgetData(habits: Habit[], settings?: HabitSettings):
       recentHeatLevels.push(level);
     }
 
+    const expires = new Date();
+    expires.setHours(settings?.rolloverHour ?? 0, 0, 0, 0);
+    if (expires.getTime() <= Date.now()) expires.setDate(expires.getDate() + 1);
     const payload = JSON.stringify({
+      schemaVersion: 2,
+      rolloverHour: settings?.rolloverHour ?? 0,
+      habits: habits.map(h => ({ id: h.id, name: h.name, emoji: h.emoji, kind: h.kind, createdAt: h.createdAt,
+        archivedAt: h.archivedAt, isPaused: h.isPaused, frequencyType: h.frequencyType, customDays: h.customDays,
+        targetDaysPerWeek: h.targetDaysPerWeek, scheduleHistory: h.scheduleHistory, completedDates: h.completedDates, relapses: h.relapses?.map(r => ({ date: r.date })) })),
+      day: today,
+      expiresAt: expires.getTime(),
+      lockEnabled: isLockEnabled(),
       overallStreak: streak,
+      streakAfterCompletion: habits.some(h => h.completedDates.includes(today)) ? streak : currentStreak([...new Set([...habits.flatMap(h => h.completedDates), today])], today),
+      completedToday: activeHabits.filter(h => isDoneOn(h, today)).length,
+      totalActive: activeHabits.length,
       themeMode: settings?.themeMode || "classic",
       pendingHabits,
       recentHeatLevels,
     });
 
-    await Filesystem.writeFile({
-      path: "widget_habits.json",
-      data: payload,
-      directory: Directory.Data,
-      encoding: Encoding.UTF8,
-    });
+    await WidgetRefresh.writeSnapshot({ data: payload });
     return (await WidgetRefresh.refresh()).refreshed;
   } catch (err) {
     // Graceful fallback for environments where filesystem isn't accessible

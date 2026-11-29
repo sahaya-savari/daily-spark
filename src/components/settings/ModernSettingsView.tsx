@@ -1,3 +1,7 @@
+import { exportTextFile } from "@/lib/exportFile";
+import { checkpointBackupText, readUpgradeCheckpoint, saveUpgradeCheckpoint } from "@/lib/upgradeSafety";
+import { checkForNativeOrDesktopUpdate, getInstalledAppVersion, type AvailableUpdate } from "@/lib/updateCheck";
+import { AppLockDialog } from "@/components/habits/AppLockDialog";
 import { WidgetSettings } from "./WidgetSettings";
 import { FolderBackupSettings } from "./FolderBackupSettings";
 import { useEffect } from "react";
@@ -84,6 +88,7 @@ type ActiveSection =
   | "preferences"
   | "data"
   | "support"
+  | "widgets"
   | "about"
   | "privacyPolicy"
   | "termsConditions"
@@ -102,6 +107,21 @@ export function ModernSettingsView({
   onOpenAppLock,
   embedded = false,
 }: ModernSettingsViewProps) {
+  const [update, setUpdate] = useState<AvailableUpdate | null>(null);
+  const [updateStatus, setUpdateStatus] = useState("");
+  const checkUpdate = async () => {
+    setUpdateStatus("Checking for updates...");
+    const result = await checkForNativeOrDesktopUpdate({ force: true });
+    setUpdate(result);
+    setUpdateStatus(result ? `Version ${result.version} is available` : "No newer release found. If offline, try again when connected.");
+  };
+  const exportRecovery = async () => {
+    try {
+      const text = checkpointBackupText();
+      if (!text) { setUpdateStatus("No recovery checkpoint is available yet."); return; }
+      await exportTextFile(text, "daily-spark-pre-update.json", "application/json", "Pre-update recovery backup");
+    } catch { setUpdateStatus("Could not export recovery backup. Your current data is unchanged."); }
+  };
   const [category, setCategory] = useState<string | null>(null);
   const { isEnabled: lockEnabled } = useAppLockStore();
   const categoryHeading = useRef<HTMLHeadingElement>(null);
@@ -197,6 +217,7 @@ export function ModernSettingsView({
             statusText: settings.rolloverHour ? `${settings.rolloverHour}:00 AM (Night Owl)` : "Midnight",
             keywords: ["preferences", "notifications", "reminders", "time", "rollover", "night owl", "language", "circadian", "completed habits", "hide completed", "planner", "tasks", "week start", "calendar", "focus goal", "timer", "quiet hours", "silence reminders"],
           },
+          { id: "widgets", section: "widgets", title: "Home-screen Widgets", subtitle: "Check in and view progress from your launcher", icon: Smartphone, keywords: ["widget", "home screen", "launcher"] },
           ...(onOpenAppLock
             ? [
                 {
@@ -264,9 +285,9 @@ export function ModernSettingsView({
             id: "about",
             section: "about",
             title: "About Daily Spark",
-            subtitle: `${SITE.apk.version} • 100% offline, MIT licensed, privacy guarantee`,
+            subtitle: `${getInstalledAppVersion()} • 100% offline, MIT licensed, privacy guarantee`,
             icon: Info,
-            statusText: `${SITE.apk.version}`,
+            statusText: getInstalledAppVersion(),
             keywords: ["about", "widget", "home screen", "version", "license", "privacy", "terms", "mit", "author", "guarantee"],
           },
           {
@@ -287,6 +308,7 @@ export function ModernSettingsView({
     { title: "Appearance", icon: Palette, ids: ["appearance", "appStyle"] },
     { title: "Preferences", icon: Sliders, ids: ["preferences"] },
     { title: "Privacy & Security", icon: Lock, ids: ["appLock"] },
+    { title: "Home-screen Widgets", icon: Smartphone, ids: ["widgets"] },
     { title: "Data & Backups", icon: Database, ids: ["data"] },
     { title: "Device Transfer", icon: QrCode, ids: ["airGapped", "vaultSync"] },
     { title: "About & Support", icon: Info, ids: ["about", "support"] },
@@ -400,7 +422,7 @@ export function ModernSettingsView({
       {/* Left Column (Profile & Identity on Desktop) */}
       <div hidden={Boolean(category)} className={cn("space-y-4", !embedded && "lg:col-span-5 xl:col-span-4")}>
         {/* 1. Ultra-Minimalist Profile Header */}
-        <div className={cn("flex flex-col items-center justify-center text-center pt-2", !embedded && "lg:rounded-3xl lg:border lg:border-white/10 lg:bg-surface/90 lg:p-6 lg:backdrop-blur-md")}>
+        <div className={cn("flex items-center gap-4 text-left pt-2 lg:flex-col lg:text-center", !embedded && "lg:rounded-3xl lg:border lg:border-white/10 lg:bg-surface/90 lg:p-6 lg:backdrop-blur-md")}>
           <div
             className="relative group cursor-pointer"
             onClick={openProfileEditor}
@@ -414,7 +436,7 @@ export function ModernSettingsView({
             }}
             aria-label="Edit Profile & Avatar"
           >
-            <div className="size-20 sm:size-24 rounded-full border-2 border-white/10 bg-surface-2 p-1 shadow-xl overflow-hidden flex items-center justify-center transition-transform hover:scale-105 relative">
+            <div className="size-14 shrink-0 lg:size-24 rounded-full border-2 border-white/10 bg-surface-2 p-1 shadow-xl overflow-hidden flex items-center justify-center transition-transform hover:scale-105 relative">
               {profile.customImage ? (
                 <div className="relative size-full">
                   <img
@@ -440,7 +462,7 @@ export function ModernSettingsView({
                 <Avatar
                   name={profile.name}
                   label={profile.name}
-                  size={88}
+                  size={48}
                   shape={profile.shape}
                   fill={profile.fill}
                   status={profile.status}
@@ -458,13 +480,15 @@ export function ModernSettingsView({
             </span>
           </div>
 
+          <div className="min-w-0">
           {/* Username */}
-          <h2 className="mt-3 font-display text-xl sm:text-2xl font-bold text-foreground tracking-normal">
+          <h2 className="font-display text-xl sm:text-2xl font-bold text-foreground tracking-normal">
             {profile.name}
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5 capitalize">
             {profile.status} · {currentThemeConfig.name} theme
           </p>
+          </div>
         </div>
       </div>
 
@@ -515,12 +539,13 @@ export function ModernSettingsView({
           )}
         </div>
 
+        {category === "Privacy & Security" && <AppLockDialog open inline onOpenChange={() => {}} />}
+        {category === "Home-screen Widgets" && <WidgetSettings />}
         {/* Filtered Sections */}
         {!category && !searchQuery.trim() ? (
           <div className={cn(
             "grid gap-3",
-            currentThemeMode === "minimal" ? "grid-cols-1" : "grid-cols-2",
-            currentThemeMode === "classic" && "sm:grid-cols-3",
+            "grid-cols-1",
           )}>
             {categories.map(({ title, icon: Icon }) => (
               <button key={title} id={`settings-tile-${title.replace(/[^a-z]+/gi, "-").toLowerCase()}`} type="button" onClick={(event) => {
@@ -528,14 +553,12 @@ export function ModernSettingsView({
                 setCategory(title);
               }} className={cn(
                 "flex min-h-14 min-w-0 gap-3 rounded-2xl border border-border bg-surface p-3 text-left hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ember sm:p-4",
-                currentThemeMode === "minimal"
-                  ? "items-center"
-                  : "min-h-28 flex-col items-start justify-between",
-                currentThemeMode === "expressive" && "rounded-3xl bg-surface-2 first:col-span-2",
+                "items-center",
+                currentThemeMode === "expressive" && "rounded-3xl bg-surface-2",
               )}>
                 <Icon className="size-6 shrink-0 text-ember" aria-hidden="true" />
                 <span className="min-w-0 flex-1 break-words font-semibold leading-tight [overflow-wrap:anywhere]">{title}</span>
-                {currentThemeMode === "minimal" && <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                {<ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
               </button>
             ))}
           </div>
@@ -555,7 +578,14 @@ export function ModernSettingsView({
             </Button>
           </div>
         ) : (
-          (category ? [{ title: "", description: "", items: categoryItems }] : filteredGroups).map((group) => (
+          (category
+            ? [{
+                title: "",
+                description: "",
+                items: category === "Privacy & Security" || category === "Home-screen Widgets" ? [] : categoryItems,
+              }].filter((group) => group.items.length > 0)
+            : filteredGroups
+          ).map((group) => (
             <section key={group.title} className="space-y-1.5">
               <div className="flex items-center justify-between px-2 pt-1">
                 <p className="text-[11.5px] font-bold uppercase tracking-wider text-faint">
@@ -1461,6 +1491,13 @@ export function ModernSettingsView({
         </DialogContent>
       </Dialog>
 
+      <Dialog open={activeSection === "widgets"} onOpenChange={(open) => !open && setActiveSection(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Home-screen Widgets</DialogTitle><DialogDescription>Keep your habits close on your Android launcher.</DialogDescription></DialogHeader>
+          <WidgetSettings />
+        </DialogContent>
+      </Dialog>
+
       {/* MODAL: About This App Sub-Screen */}
       <Dialog
         open={activeSection === "about"}
@@ -1473,23 +1510,23 @@ export function ModernSettingsView({
               A calm, honest habit tracker built for lasting consistency.
             </DialogDescription>
           </DialogHeader>
-          <WidgetSettings />
+
 
           <div className="space-y-3 pt-2 text-sm text-muted-foreground">
             <div className="p-4 rounded-2xl bg-surface-2 border border-white/5 space-y-2.5">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col gap-1 border-b border-border/40 pb-3 last:border-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4 [&>span:last-child]:sm:max-w-[60%] [&>span:last-child]:sm:text-right">
                 <span className="text-foreground font-semibold">Version</span>
-                <span className="font-mono text-xs text-ember font-bold">{SITE.apk.version}</span>
+                <span className="font-mono text-xs text-ember font-bold">{getInstalledAppVersion()}</span>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col gap-1 border-b border-border/40 pb-3 last:border-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4 [&>span:last-child]:sm:max-w-[60%] [&>span:last-child]:sm:text-right">
                 <span className="text-foreground font-semibold">License</span>
                 <span>MIT (100% Free &amp; Open Source)</span>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col gap-1 border-b border-border/40 pb-3 last:border-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4 [&>span:last-child]:sm:max-w-[60%] [&>span:last-child]:sm:text-right">
                 <span className="text-foreground font-semibold">Architecture</span>
                 <span>Offline-First (Zero Cloud, Local Storage)</span>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col gap-1 border-b border-border/40 pb-3 last:border-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4 [&>span:last-child]:sm:max-w-[60%] [&>span:last-child]:sm:text-right">
                 <span className="text-foreground font-semibold">Author</span>
                 <a
                   href={SITE.authorUrl}
@@ -1502,13 +1539,28 @@ export function ModernSettingsView({
               </div>
             </div>
 
+            <section className="space-y-3 rounded-2xl border border-border bg-surface-2 p-4" aria-label="App updates">
+              <h3 className="font-semibold text-foreground">App updates</h3>
+              <Button variant="outline" onClick={checkUpdate} disabled={updateStatus === "Checking for updates..."}>Check for updates</Button>
+              {updateStatus && <p role="status" className="text-sm">{updateStatus}</p>}
+              {update && <>
+                {update.notes && <p className="max-h-48 overflow-y-auto whitespace-pre-wrap text-sm">{update.notes}</p>}
+                <a className="inline-flex min-h-11 items-center rounded-xl bg-ember px-4 text-sm font-semibold text-white" href={update.downloadUrl ?? update.url} target="_blank" rel="noreferrer" onClick={(event) => {
+                  try { saveUpgradeCheckpoint(update.version); }
+                  catch { event.preventDefault(); setUpdateStatus("Update paused: could not save a recovery checkpoint. Export a full backup and free device storage first."); }
+                }}>{update.downloadUrl ? "Download update" : "View release and downloads"}</a>
+              </>}
+              <p className="text-xs leading-relaxed">Install updates over this app to keep your data. Returning to an older version may require restoring the pre-update backup.</p>
+              {readUpgradeCheckpoint() && <Button variant="outline" onClick={exportRecovery}>Export pre-update recovery backup</Button>}
+            </section>
+
             {/* In-app Legal Dialog Triggers */}
-            <div className="grid grid-cols-2 gap-2 pt-1">
+            <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setActiveSection("privacyPolicy")}
-                className="h-10 rounded-xl border-white/10 bg-surface-2 text-xs font-semibold hover:bg-white/[0.08] text-foreground"
+                className="min-h-11 h-auto whitespace-normal py-3 rounded-xl border-white/10 bg-surface-2 text-xs font-semibold hover:bg-white/[0.08] text-foreground"
               >
                 Privacy Policy
               </Button>
@@ -1516,7 +1568,7 @@ export function ModernSettingsView({
                 type="button"
                 variant="outline"
                 onClick={() => setActiveSection("termsConditions")}
-                className="h-10 rounded-xl border-white/10 bg-surface-2 text-xs font-semibold hover:bg-white/[0.08] text-foreground"
+                className="min-h-11 h-auto whitespace-normal py-3 rounded-xl border-white/10 bg-surface-2 text-xs font-semibold hover:bg-white/[0.08] text-foreground"
               >
                 Terms &amp; Conditions
               </Button>
@@ -1557,7 +1609,7 @@ export function ModernSettingsView({
               Privacy Policy
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Effective Date: October 2026 · Daily Spark {SITE.apk.version}
+              Effective Date: October 2026 · Daily Spark {getInstalledAppVersion()}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 text-xs sm:text-sm text-muted-foreground leading-relaxed">

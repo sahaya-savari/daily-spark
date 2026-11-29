@@ -1,6 +1,9 @@
 import { Capacitor } from "@capacitor/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { registerServiceWorker } from "./pwa";
+import { registerServiceWorker, UpdateToast } from "./pwa";
+import { createElement } from "react";
+import { render, act } from "@testing-library/react";
+import * as updates from "./updateCheck";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -36,4 +39,18 @@ describe("service worker registration", () => {
     registerServiceWorker();
     expect(listen).not.toHaveBeenCalled();
   });
+});
+
+it("checks installed-app updates again on resume and removes listeners on unmount", async () => {
+  vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  vi.spyOn(updates, "isNativeOrDesktop").mockReturnValue(true);
+  const check=vi.spyOn(updates, "checkForNativeOrDesktopUpdate").mockResolvedValue(null);
+  const view=render(createElement(UpdateToast));
+  await act(async()=>{});
+  expect(check).toHaveBeenCalledTimes(1);
+  await act(async()=>{window.dispatchEvent(new Event("focus"));});
+  expect(check).toHaveBeenCalledTimes(2);
+  view.unmount();
+  window.dispatchEvent(new Event("focus"));
+  expect(check).toHaveBeenCalledTimes(2);
 });

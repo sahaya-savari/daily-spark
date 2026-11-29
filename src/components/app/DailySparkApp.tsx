@@ -1,3 +1,5 @@
+import { WidgetRefresh } from "@/lib/habits/widgetBridge";
+import { isBiometricPromptActive } from "@/lib/habits/lock";
 import { folderBackup, isAndroid } from "@/lib/habits/folderBackup";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { ProgressSummary } from "./ProgressSummary";
@@ -48,7 +50,7 @@ import { Capacitor } from "@capacitor/core";
 import { SITE } from "@/lib/site";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { App as CapacitorApp } from "@capacitor/app";
-import { Share } from "@capacitor/share";
+import { exportTextFile } from "@/lib/exportFile";
 
 import { useHabitStore, habitActions } from "@/lib/habits/store";
 import { useNotesStore, noteActions } from "@/lib/habits/notes";
@@ -181,11 +183,38 @@ export function DailySparkApp({
     return () => window.clearTimeout(timer);
   }, [embedded, habits, settings, notes, collections]);
 
+  useEffect(() => {
+    if (embedded) return;
+    const viewport = window.visualViewport;
+    const updateViewport = () => {
+      document.documentElement.style.setProperty("--app-viewport-height", `${viewport?.height ?? window.innerHeight}px`);
+      document.documentElement.style.setProperty("--app-viewport-top", `${viewport?.offsetTop ?? 0}px`);
+    };
+    updateViewport();
+    viewport?.addEventListener("resize", updateViewport);
+    viewport?.addEventListener("scroll", updateViewport);
+    window.addEventListener("resize", updateViewport);
+    return () => {
+      viewport?.removeEventListener("resize", updateViewport);
+      viewport?.removeEventListener("scroll", updateViewport);
+      window.removeEventListener("resize", updateViewport);
+      document.documentElement.style.removeProperty("--app-viewport-height");
+      document.documentElement.style.removeProperty("--app-viewport-top");
+    };
+  }, [embedded]);
+
+  useEffect(() => {
+    const failed = () => toast.error("Changes could not be saved", { description: "Your previous data was retained. Free some device storage, then try again." });
+    window.addEventListener("daily-spark-save-error", failed);
+    return () => window.removeEventListener("daily-spark-save-error", failed);
+  }, []);
+
   const { isLocked, isEnabled: isLockEnabled, isBiometricEnabled } = useAppLockStore();
   useEffect(() => {
     if (embedded) return;
     let backgroundAt: number | null = null;
     const onActivity = (active: boolean) => {
+      if (isBiometricPromptActive()) { backgroundAt = null; return; }
       if (!active) {
         backgroundAt ??= Date.now();
         if (getLockTimeoutMinutes() === 0) lockActions.lock();
@@ -204,6 +233,7 @@ export function DailySparkApp({
       void native?.then((subscription) => subscription.remove()).catch(() => {});
     };
   }, [embedded]);
+  useEffect(() => { if (!embedded) habitActions.refreshAndroidData(); }, [embedded, isLockEnabled]);
   const [avatarProfile] = useAvatarProfile();
   const [unlockPin, setUnlockPin] = useState("");
   const [unlockError, setUnlockError] = useState<string | null>(null);
@@ -331,6 +361,34 @@ export function DailySparkApp({
     });
     return () => { void listener.then((handle) => handle.remove()).catch(() => {}); };
   }, [embedded]);
+  useEffect(() => {
+    if (embedded || !Capacitor.isNativePlatform() || isLocked) return;
+    let busy = false;
+    let cancelled = false;
+    const reconcile = async () => {
+      if (busy || document.hidden) return;
+      busy = true;
+      try {
+        const { actions } = await WidgetRefresh.pendingActions();
+        if (cancelled) return;
+        for (const action of actions) {
+          if (action.kind === "boolean") {
+            if (habitActions.applyWidgetCompletion(action.habitId, action.day)) await WidgetRefresh.acknowledge({ ids: [action.id] });
+          } else {
+            if (action.day === today) setHistoryDay({ habitId: action.habitId, day: action.day });
+            await WidgetRefresh.acknowledge({ ids: [action.id] });
+          }
+        }
+        if (actions.length) habitActions.refreshAndroidData();
+      } catch (error) { console.warn("Widget check-in remains pending", error); }
+      finally { busy = false; }
+    };
+    void reconcile();
+    const timer = window.setInterval(() => void reconcile(), 1500);
+    document.addEventListener("visibilitychange", reconcile);
+    return () => { cancelled = true; window.clearInterval(timer); document.removeEventListener("visibilitychange", reconcile); };
+  }, [embedded, isLocked, today]);
+
   const historyHabit = historyDay ? habits.find((habit) => habit.id === historyDay.habitId) : undefined;
 
   const tabHistory = useRef<number[]>(initialTab === 0 ? [] : [0]);
@@ -524,72 +582,25 @@ export function DailySparkApp({
     const dateStr = new Date().toISOString().slice(0, 10);
     const filename = `daily_spark_backup_${dateStr}.json`;
 
-    if (Capacitor.isNativePlatform()) {
-      try {
-        await Share.share({
-          title: "Daily Spark Backup",
-          text: jsonStr,
-          dialogTitle: "Save Daily Spark Backup",
-        });
-        habitActions.markBackedUp();
-        return;
-      } catch {
-        /* fallback to browser download */
-      }
-    }
-
-    const blob = new Blob([jsonStr], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-    habitActions.markBackedUp();
+    try {
+      await exportTextFile(jsonStr, filename, "application/json", "Daily Spark Backup");
+      habitActions.markBackedUp();
+    } catch { toast.info("Backup export was not completed", { description: "You can also save a backup to your chosen folder in Settings." }); }
   };
 
-  // Export Markdown summary
-  const handleExportMarkdown = () => {
-    const md = exportToMarkdown(habits, notes);
-    const dateStr = new Date().toISOString().slice(0, 10);
-    const blob = new Blob([md], { type: "text/markdown" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `daily_spark_export_${dateStr}.md`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const exportReadable = async (text: string, filename: string, mime: string) => {
+    try { await exportTextFile(text, filename, mime, "Daily Spark Export"); }
+    catch { toast.info("Export was not completed. Your app data is unchanged."); }
   };
-
-  // Export CSV (habits + notes)
-  const handleExportCsv = () => {
-    const csv = habitsToCsv(habits, notes);
-    const dateStr = new Date().toISOString().slice(0, 10);
-    const blob = new Blob([csv], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `daily_spark_habits_${dateStr}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  // Export TSV (habits + notes)
-  const handleExportTsv = () => {
-    const tsv = habitsToTsv(habits, notes);
-    const dateStr = new Date().toISOString().slice(0, 10);
-    const blob = new Blob([tsv], { type: "text/tab-separated-values" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `daily_spark_habits_${dateStr}.tsv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  const handleExportMarkdown = () => exportReadable(exportToMarkdown(habits, notes), `daily_spark_export_${today}.md`, "text/markdown");
+  const handleExportCsv = () => exportReadable(habitsToCsv(habits, notes), `daily_spark_habits_${today}.csv`, "text/csv");
+  const handleExportTsv = () => exportReadable(habitsToTsv(habits, notes), `daily_spark_habits_${today}.tsv`, "text/tab-separated-values");
 
   // Export Encrypted Vault (.vault)
   const handleExportVault = async () => {
-    const passphrase = prompt("Set a passphrase to encrypt your Daily Spark vault:", "daily-spark-vault") || "daily-spark-vault";
+    const passphrase = prompt("Set a passphrase (at least 8 characters) to encrypt your Daily Spark vault:", "");
+    if (passphrase === null) return;
+    if (passphrase.trim().length < 8) { toast.error("Use a passphrase of at least 8 characters."); return; }
     try {
       const encrypted = await encryptVault(
         {
@@ -598,20 +609,15 @@ export function DailySparkApp({
           habits,
           notes,
           settings,
+          collections,
         },
         passphrase
       );
       const jsonStr = JSON.stringify(encrypted, null, 2);
       const dateStr = new Date().toISOString().slice(0, 10);
-      const blob = new Blob([jsonStr], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `daily_spark_vault_${dateStr}.vault`;
-      a.click();
-      URL.revokeObjectURL(url);
+      await exportTextFile(jsonStr, `daily_spark_vault_${dateStr}.vault`, "application/json", "Daily Spark Encrypted Vault");
     } catch (err) {
-      alert("Failed to encrypt vault: " + (err instanceof Error ? err.message : String(err)));
+      alert("Vault export was not completed: " + (err instanceof Error ? err.message : String(err)));
     }
   };
 
@@ -624,7 +630,7 @@ export function DailySparkApp({
       const content = event.target?.result as string;
       if (!content) return;
 
-      if (file.name.endsWith(".csv")) {
+      if (file.name.toLowerCase().endsWith(".csv")) {
         const result = parseCsvHabits(content, today, habits);
         for (const h of result.habits) {
           habitActions.add(h);
@@ -635,7 +641,7 @@ export function DailySparkApp({
           }
         }
         alert(`Successfully imported ${result.habits.length} habits${result.notes ? ` and ${result.notes.length} notes` : ""}.`);
-      } else if (file.name.endsWith(".tsv")) {
+      } else if (file.name.toLowerCase().endsWith(".tsv")) {
         const result = parseTsvHabits(content, today, habits);
         for (const h of result.habits) {
           habitActions.add(h);
@@ -646,7 +652,7 @@ export function DailySparkApp({
           }
         }
         alert(`Successfully imported ${result.habits.length} habits${result.notes ? ` and ${result.notes.length} notes` : ""}.`);
-      } else if (file.name.endsWith(".md")) {
+      } else if (file.name.toLowerCase().endsWith(".md")) {
         const result = parseMarkdownHabits(content, today, habits);
         for (const h of result.habits) {
           habitActions.add(h);
@@ -655,17 +661,16 @@ export function DailySparkApp({
           noteActions.addNote(n);
         }
         alert(`Successfully imported ${result.habits.length} habits and ${result.notes.length} notes from Markdown.`);
-      } else if (file.name.endsWith(".vault")) {
+      } else if (file.name.toLowerCase().endsWith(".vault")) {
         const passphrase = prompt("Enter the passphrase for this encrypted vault:") || "";
         if (!passphrase) return;
         try {
           const pkg = JSON.parse(content);
           const decrypted = await decryptVault(pkg, passphrase);
-          habitActions.mergeHabits(decrypted.habits || []);
-          if (decrypted.notes && decrypted.notes.length > 0) {
-            noteActions.mergeNotes(decrypted.notes);
-          }
-          alert(`Vault successfully decrypted and restored (${decrypted.habits?.length || 0} habits${decrypted.notes ? ` and ${decrypted.notes.length} notes` : ""})!`);
+          const backup = buildBackup(decrypted.habits || [], decrypted.settings ?? settings,
+            new Date(), decrypted.notes ?? notes, decrypted.collections ?? collections);
+          setBackupInspection(inspectBackup(JSON.stringify(backup), today));
+          setIsBackupPreviewOpen(true);
         } catch (err) {
           alert("Could not decrypt vault: " + (err instanceof Error ? err.message : "Incorrect passphrase"));
         }
@@ -790,11 +795,11 @@ export function DailySparkApp({
     return (
       <div
         className={cn(
-          "w-full bg-background flex flex-col items-center justify-center p-6 text-foreground font-app selection:bg-ember/30",
-          embedded ? "h-[844px] overflow-hidden" : "min-h-screen"
+          "w-full bg-background flex flex-col items-center justify-center p-4 sm:p-6 text-foreground font-app selection:bg-ember/30",
+          embedded ? "h-[844px] overflow-hidden" : "min-h-[var(--app-viewport-height,100dvh)]"
         )}
       >
-        <div className="w-full max-w-sm rounded-3xl border border-border/50 bg-surface p-7 shadow-2xl space-y-6 text-center backdrop-blur-md">
+        <div className="w-full max-w-sm rounded-3xl border border-border/50 bg-surface p-5 sm:p-7 shadow-2xl space-y-4 sm:space-y-6 text-center backdrop-blur-md">
           <div className="mx-auto grid size-14 place-items-center rounded-2xl bg-ember-soft text-ember shadow-sm">
             <PixelLock className="size-7" />
           </div>
@@ -837,7 +842,7 @@ export function DailySparkApp({
             </Button>
           </form>
 
-          <Button
+          {isBiometricEnabled && <Button
             type="button"
             variant="ghost"
             size="sm"
@@ -845,7 +850,7 @@ export function DailySparkApp({
             className="text-xs text-muted-foreground hover:text-foreground flex items-center justify-center gap-1.5 w-full pt-1"
           >
             <span>Unlock with Biometrics (Fingerprint / Face ID)</span>
-          </Button>
+          </Button>}
         </div>
       </div>
     );
@@ -1059,14 +1064,14 @@ export function DailySparkApp({
           <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <SparkMark themed className="size-8" />
             <div className="min-w-0">
-              <h1 className="[overflow-wrap:anywhere] font-display text-[16px] font-bold leading-tight tracking-[0.04em] text-foreground">Daily Spark</h1>
+              <h1 className="truncate font-display text-[16px] font-bold leading-tight tracking-[0.04em] text-foreground">Daily Spark</h1>
               <p className="truncate text-[10px] font-medium text-muted-foreground">Calm &amp; Offline</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             {progressStats.globalStreak > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-ember-soft px-2.5 py-1 text-xs font-bold text-ember">
+              <span className="hidden min-[400px]:inline-flex items-center gap-1.5 rounded-full bg-ember-soft px-2.5 py-1 text-xs font-bold text-ember">
                 <PixelFire className="size-3.5 fill-ember/20" />
                 <span>{progressStats.globalStreak}d</span>
               </span>
@@ -1092,23 +1097,6 @@ export function DailySparkApp({
               aria-label="Open command palette"
             >
               <PixelSearch className="size-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleSelectTab(3)}
-              className="size-11 rounded-full cursor-pointer overflow-hidden border border-white/10 hover:border-ember transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember shrink-0 flex items-center justify-center bg-surface-2"
-              title="Profile & Settings"
-              aria-label="Profile and Settings"
-            >
-              <Avatar
-                name={avatarProfile.name}
-                size={34}
-                shape={avatarProfile.shape}
-                fill={avatarProfile.fill}
-                status={avatarProfile.status}
-                color={settings.themeMode ? THEME_CONFIGS[settings.themeMode]?.accent : "orange"}
-              />
             </button>
 
             {isLockEnabled && (
@@ -1566,7 +1554,11 @@ export function DailySparkApp({
                 </p>
               </div>
               <span className="text-xs font-semibold text-faint">
-                {subTab === "habits" ? `${displayedHabits.length} habits` : subTab === "collections" ? `${collections.length} collections` : `${notes.length} entries`}
+                {subTab === "habits"
+                  ? `${displayedHabits.length} ${displayedHabits.length === 1 ? "habit" : "habits"}`
+                  : subTab === "collections"
+                    ? `${collections.length} ${collections.length === 1 ? "collection" : "collections"}`
+                    : `${notes.length} ${notes.length === 1 ? "entry" : "entries"}`}
               </span>
             </div>
 
@@ -1734,6 +1726,16 @@ export function DailySparkApp({
                           />
                         )}
 
+                        {!isSelectionMode && !isArchived(h) && (
+                          <div className="relative size-11 shrink-0 text-ember">
+                            <input type="checkbox" checked={isDoneOn(h, today)}
+                              aria-label={`${isDoneOn(h, today) ? "Undo" : "Complete"} ${h.name} today`}
+                              disabled={h.isPaused || (!isDoneOn(h, today) && !isHabitDueToday(h, today))}
+                              onChange={() => handleToggleHabit(h.id)}
+                              className="peer size-11 cursor-pointer appearance-none rounded-xl border-2 border-border bg-surface checked:border-ember checked:bg-ember-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember disabled:cursor-not-allowed disabled:opacity-40" />
+                            <PixelCheck aria-hidden="true" className="pointer-events-none absolute inset-0 m-auto hidden size-5 peer-checked:block" />
+                          </div>
+                        )}
                         <button
                           type="button"
                           onClick={() => setSelectedHabit(h)}
@@ -2219,12 +2221,12 @@ export function DailySparkApp({
       {/* DIALOG: ADD NEW HABIT                                          */}
       {/* ============================================================== */}
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <DialogContent className="inset-0 h-[100dvh] max-h-none w-full max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none border-0 bg-background px-4 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+20px)] text-foreground sm:left-1/2 sm:top-1/2 sm:h-auto sm:max-h-[90vh] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:border sm:border-border sm:bg-card sm:p-6">
+        <DialogContent className="inset-0 top-[var(--app-viewport-top,0px)] h-[var(--app-viewport-height,100dvh)] max-h-none w-full max-w-none translate-x-0 translate-y-0 overflow-hidden flex flex-col rounded-none border-0 bg-background px-4 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+20px)] text-foreground sm:left-1/2 sm:top-1/2 sm:h-auto sm:max-h-[90vh] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:border sm:border-border sm:bg-card sm:p-6">
           <DialogHeader>
             <p className="kicker text-left">New habit</p>
-            <DialogTitle className="font-display text-left text-2xl leading-tight">What will you show up for?</DialogTitle>
+            <DialogTitle className="font-display text-left text-xl leading-tight">Create a habit</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Start simple. You can add schedules, reminders, targets, subtasks, and notes whenever you need them.
+              Start with a name. Everything else is optional.
             </DialogDescription>
           </DialogHeader>
 
@@ -2244,7 +2246,7 @@ export function DailySparkApp({
       {/* ============================================================== */}
       {currentSelectedHabit && (
         <Dialog open={Boolean(currentSelectedHabit)} onOpenChange={(o) => { if (!o && !historyDay) setSelectedHabit(null); }}>
-          <DialogContent className="max-w-md bg-card text-foreground border-border max-h-[90vh] overflow-y-auto">
+          <DialogContent className="inset-0 top-[var(--app-viewport-top,0px)] h-[var(--app-viewport-height,100dvh)] max-h-none w-full max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none border-0 bg-card px-4 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+12px)] text-foreground [&>button:last-child]:top-[calc(env(safe-area-inset-top)+8px)] sm:[&>button:last-child]:top-2 sm:left-1/2 sm:top-1/2 sm:h-auto sm:max-h-[90dvh] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:border sm:border-border">
             <HabitDetailModal
               today={today}
               habit={currentSelectedHabit}
@@ -2447,6 +2449,7 @@ function AddHabitForm({
   onAdd: (habit: Partial<Habit> & { name: string; emoji: string }) => void;
   onCancel: () => void;
 }) {
+  const [formError, setFormError] = useState("");
   const [tier, setTier] = useState<"simple" | "standard" | "advanced">("simple");
   const [name, setName] = useState("");
   const [color, setColor] = useState("fire");
@@ -2484,13 +2487,20 @@ function AddHabitForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || (frequencyType === "specific_days" && selectedDays.length === 0)) return;
+    if (kind === "quantitative" && (!Number.isFinite(targetValue) || targetValue <= 0 || !Number.isFinite(stepIncrement) || stepIncrement <= 0 || !unit.trim())) {
+      setFormError("Set a positive target and increment, and enter a unit in Schedule."); return;
+    }
+    if (kind === "avoid" && (!Number.isFinite(dailyCost) || dailyCost < 0)) {
+      setFormError("Daily cost must be zero or greater."); return;
+    }
+    setFormError("");
     onAdd({
       name: name.trim(),
       emoji: "🔥",
       kind,
       targetValue: kind === "quantitative" ? targetValue : undefined,
-      unit: kind === "quantitative" ? unit : undefined,
+      unit: kind === "quantitative" ? unit.trim().slice(0, 30) : undefined,
       stepIncrement: kind === "quantitative" ? stepIncrement : undefined,
       dailyCost: kind === "avoid" ? dailyCost : undefined,
       subtasks: subtasks.length > 0 ? subtasks : undefined,
@@ -2507,16 +2517,18 @@ function AddHabitForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 pt-1 text-sm">
+    <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col text-sm">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-0.5 pb-4 pt-1">
       {/* 3-Tier Progressive Tabs */}
       <div className="flex rounded-xl bg-surface-2 p-1 border border-white/5">
         <button
           type="button"
+          aria-pressed={tier === "simple"}
           onClick={() => setTier("simple")}
           className={cn(
             "flex-1 min-h-11 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer",
             tier === "simple"
-              ? "bg-surface text-foreground shadow-sm font-bold"
+              ? "bg-ember-soft text-ember ring-1 ring-ember font-bold"
               : "text-muted-foreground hover:text-foreground"
           )}
         >
@@ -2524,11 +2536,12 @@ function AddHabitForm({
         </button>
         <button
           type="button"
+          aria-pressed={tier === "standard"}
           onClick={() => setTier("standard")}
           className={cn(
             "flex-1 min-h-11 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer",
             tier === "standard"
-              ? "bg-surface text-foreground shadow-sm font-bold"
+              ? "bg-ember-soft text-ember ring-1 ring-ember font-bold"
               : "text-muted-foreground hover:text-foreground"
           )}
         >
@@ -2536,11 +2549,12 @@ function AddHabitForm({
         </button>
         <button
           type="button"
+          aria-pressed={tier === "advanced"}
           onClick={() => setTier("advanced")}
           className={cn(
             "flex-1 min-h-11 px-2.5 rounded-lg text-xs font-semibold transition-all cursor-pointer",
             tier === "advanced"
-              ? "bg-surface text-foreground shadow-sm font-bold"
+              ? "bg-ember-soft text-ember ring-1 ring-ember font-bold"
               : "text-muted-foreground hover:text-foreground"
           )}
         >
@@ -2576,6 +2590,7 @@ function AddHabitForm({
           onChange={(e) => setName(e.target.value)}
           placeholder="e.g., Read 20 minutes, Morning walk"
           required
+          maxLength={80}
           autoFocus
           className="text-sm bg-surface-2 rounded-xl"
         />
@@ -2629,7 +2644,7 @@ function AddHabitForm({
       </div>
 
       {/* STANDARD & ADVANCED TIERS: Targets, Units & Frequency */}
-      {tier !== "simple" && (
+      {tier === "standard" && (
         <>
           {/* Tracking Type */}
           <div className="space-y-1.5 pt-1">
@@ -2665,6 +2680,7 @@ function AddHabitForm({
                 <label className="text-[11px] font-semibold text-muted-foreground block mb-1">Target Goal</label>
                 <Input
                   type="number"
+                  min="0.01" step="any"
                   value={targetValue}
                   onChange={(e) => setTargetValue(Number(e.target.value) || 1)}
                   className="h-8 text-xs bg-surface rounded-lg"
@@ -2684,6 +2700,7 @@ function AddHabitForm({
                 <label className="text-[11px] font-semibold text-muted-foreground block mb-1">Step (+)</label>
                 <Input
                   type="number"
+                  min="0.01" step="any"
                   value={stepIncrement}
                   onChange={(e) => setStepIncrement(Number(e.target.value) || 1)}
                   className="h-8 text-xs bg-surface rounded-lg"
@@ -2718,16 +2735,16 @@ function AddHabitForm({
             </div>
 
             {frequencyType === "weekly_target" && (
-              <div className="flex items-center justify-between p-2 rounded-xl bg-surface-2 mt-2">
+              <div className="space-y-2 p-2 rounded-xl bg-surface-2 mt-2">
                 <span className="text-xs text-muted-foreground">Target days per week:</span>
-                <div className="flex items-center gap-2 font-bold">
-                  {[2, 3, 4, 5].map((n) => (
+                <div className="grid grid-cols-7 gap-1 font-bold">
+                  {[1, 2, 3, 4, 5, 6, 7].map((n) => (
                     <button
                       key={n}
                       type="button"
                       onClick={() => setTargetDays(n)}
                       className={cn(
-                        "size-11 rounded-full text-xs grid place-items-center cursor-pointer",
+                        "min-h-11 rounded-full text-xs grid place-items-center cursor-pointer",
                         targetDays === n ? "bg-ember text-white" : "text-faint hover:text-foreground"
                       )}
                     >
@@ -2738,9 +2755,51 @@ function AddHabitForm({
               </div>
             )}
           </div>
+          {frequencyType === "specific_days" && <>
+          {/* Day Mask (Specific Days) */}
+          <div className="p-2.5 rounded-xl bg-surface-2 space-y-1.5">
+            <span className="text-xs text-muted-foreground block font-semibold">Active days:</span>
+            <div className="grid grid-cols-7 gap-1">
+              {[
+                { day: 0, label: "Sun" },
+                { day: 1, label: "Mon" },
+                { day: 2, label: "Tue" },
+                { day: 3, label: "Wed" },
+                { day: 4, label: "Thu" },
+                { day: 5, label: "Fri" },
+                { day: 6, label: "Sat" },
+              ].map(({ day, label }) => {
+                const isSelected = selectedDays.includes(day);
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => {
+                      if (isSelected) {
+                        setSelectedDays(selectedDays.filter((d) => d !== day));
+                      } else {
+                        setSelectedDays([...selectedDays, day].sort());
+                      }
+                    }}
+                    className={cn(
+                      "min-h-11 rounded-lg text-xs font-bold transition-colors cursor-pointer",
+                      isSelected
+                        ? "bg-ember text-white"
+                        : "bg-surface text-faint hover:text-foreground"
+                    )}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          </>}
         </>
       )}
 
+      {tier === "advanced" && <p className="rounded-xl bg-ember-soft p-3 text-sm text-ember">Optional steps and reflection notes. Change tracking, days and reminders in Schedule.</p>}
       {/* ADVANCED TIER ONLY: Quit/Avoid Cost Tracker, Subtasks, Day Mask, Friction Notes */}
       {tier === "advanced" && (
         <div className="space-y-4 pt-1 border-t border-white/5">
@@ -2752,6 +2811,7 @@ function AddHabitForm({
               </label>
               <Input
                 type="number"
+                min="0" step="any"
                 value={dailyCost}
                 onChange={(e) => setDailyCost(Number(e.target.value) || 0)}
                 placeholder="e.g. 15"
@@ -2806,45 +2866,6 @@ function AddHabitForm({
             )}
           </div>
 
-          {/* Day Mask (Specific Days) */}
-          <div className="p-2.5 rounded-xl bg-surface-2 space-y-1.5">
-            <span className="text-xs text-muted-foreground block font-semibold">Active Day Mask:</span>
-            <div className="grid grid-cols-7 gap-1">
-              {[
-                { day: 0, label: "Sun" },
-                { day: 1, label: "Mon" },
-                { day: 2, label: "Tue" },
-                { day: 3, label: "Wed" },
-                { day: 4, label: "Thu" },
-                { day: 5, label: "Fri" },
-                { day: 6, label: "Sat" },
-              ].map(({ day, label }) => {
-                const isSelected = selectedDays.includes(day);
-                return (
-                  <button
-                    key={day}
-                    type="button"
-                    onClick={() => {
-                      if (isSelected) {
-                        setSelectedDays(selectedDays.filter((d) => d !== day));
-                      } else {
-                        setSelectedDays([...selectedDays, day].sort());
-                      }
-                    }}
-                    className={cn(
-                      "min-h-11 rounded-lg text-xs font-bold transition-colors cursor-pointer",
-                      isSelected
-                        ? "bg-ember text-white"
-                        : "bg-surface text-faint hover:text-foreground"
-                    )}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           {/* Friction / Guideline Reflection Notes */}
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-muted-foreground uppercase">
@@ -2881,7 +2902,7 @@ function AddHabitForm({
       )}
 
       {/* Daily Reminder Time Picker */}
-      {tier !== "simple" && <div className="rounded-2xl border border-white/5 bg-surface-2 p-3 space-y-2">
+      {tier === "standard" && <div className="rounded-2xl border border-white/5 bg-surface-2 p-3 space-y-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <PixelClock className="size-4 text-ember" />
@@ -2908,11 +2929,13 @@ function AddHabitForm({
         )}
       </div>}
 
-      <DialogFooter className="flex justify-end gap-2 pt-2 border-t border-white/5">
+      </div>
+      {formError && <p role="alert" className="shrink-0 py-2 text-sm text-destructive">{formError}</p>}
+      <DialogFooter className="shrink-0 flex-row justify-end gap-2 border-t border-border bg-background pt-3">
         <Button variant="ghost" type="button" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" className="bg-ember text-white hover:bg-ember/90 shadow-md">
+        <Button type="submit" disabled={!name.trim() || (frequencyType === "specific_days" && !selectedDays.length)} className="bg-ember text-white hover:bg-ember/90 shadow-md">
           Create Habit
         </Button>
       </DialogFooter>
@@ -3021,7 +3044,7 @@ function HabitDetailModal({
 
   return (
     <div className="space-y-4 pt-1 text-sm">
-      <DialogHeader>
+      <DialogHeader className="sticky top-0 z-10 bg-card pb-3 text-left">
         <div className="flex items-center gap-3">
           <HabitIcon habit={{ icon: habit.icon, emoji: habit.emoji, color: habit.color }} size="lg" />
           <div className="min-w-0 flex-1">
@@ -3142,14 +3165,14 @@ function HabitDetailModal({
 
       {/* Vacation / Pause Mode & Multi-period Vacation Ranges */}
       <div className="rounded-2xl border border-border/40 bg-surface-2/60 p-3 space-y-2.5">
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 flex-1">
             <p className="font-semibold text-xs flex items-center gap-1.5">
               <PixelSparkles className="size-3.5 text-ember" /> Vacation &amp; Pause
             </p>
             <p className="text-[11px] text-faint">Freeze streak safely during travel or illness</p>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <Button
               variant="outline"
               size="sm"

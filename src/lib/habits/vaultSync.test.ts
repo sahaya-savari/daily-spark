@@ -155,5 +155,13 @@ describe("Encrypted Vault & Conflict-Free Sync", () => {
     expect(m.completionTimes?.["2026-03-31"]).toBe("2026-03-31T08:30:00.000Z");
     expect(m.currentStreak).toBe(2); // Consecutive March 31 & April 1
   });
+  it("round-trips routine metadata along with the encrypted app snapshot", async () => {
+    const payload = { version: 1, exportedAt: "2026-11-29T00:00:00Z", habits: [], notes: [],
+      collections: [{ id: "routine", name: "Morning", icon: "folder", color: "fire", habitIds: [], orderIndex: 0,
+        startMode: "list" as const, createdAt: "2026-11-29T00:00:00Z", updatedAt: "2026-11-29T00:00:00Z" }] };
+    const encrypted = await encryptVault(payload, "fixture-passphrase");
+    expect(await decryptVault(encrypted, "fixture-passphrase")).toEqual(payload);
+  });
+
 });
 

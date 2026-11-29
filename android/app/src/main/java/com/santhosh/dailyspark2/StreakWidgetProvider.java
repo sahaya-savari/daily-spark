@@ -51,7 +51,7 @@ public class StreakWidgetProvider extends AppWidgetProvider {
                 int read = fis.read(data);
                 fis.close();
                 if (read > 0) {
-                    JSONObject json = new JSONObject(new String(data, StandardCharsets.UTF_8));
+                    JSONObject json = WidgetActions.effectiveSnapshot(context);
                     streak = json.optInt("overallStreak", 0);
                     palette = WidgetThemePalette.forMode(json.optString("themeMode", "classic"));
                 }

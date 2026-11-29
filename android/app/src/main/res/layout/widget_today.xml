@@ -37,6 +37,8 @@
             android:text="🔥 0"
             android:textColor="#F29559"
             android:textSize="12sp"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -63,10 +65,13 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="4dp"
             android:background="#1E202B"
-            android:padding="6dp"
+            android:padding="8dp"
+            android:minHeight="44dp"
             android:text="✨ Check in to Daily Spark"
             android:textColor="#E5E7EB"
-            android:textSize="12sp" />
+            android:textSize="12sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
 
         <TextView
             android:id="@+id/widget_today_item_2"
@@ -74,10 +79,13 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="4dp"
             android:background="#1E202B"
-            android:padding="6dp"
+            android:padding="8dp"
+            android:minHeight="44dp"
             android:text=""
             android:textColor="#E5E7EB"
             android:textSize="12sp"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:visibility="gone" />
 
         <TextView
@@ -85,10 +93,13 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="#1E202B"
-            android:padding="6dp"
+            android:padding="8dp"
+            android:minHeight="44dp"
             android:text=""
             android:textColor="#E5E7EB"
             android:textSize="12sp"
+            android:maxLines="1"
+            android:ellipsize="end"
             android:visibility="gone" />
     </LinearLayout>
 

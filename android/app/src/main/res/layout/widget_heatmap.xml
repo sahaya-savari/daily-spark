@@ -33,7 +33,7 @@
             android:id="@+id/widget_heatmap_score"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="90 Days"
+            android:text="70 days"
             android:textColor="#38BDF8"
             android:textSize="11sp" />
     </LinearLayout>

@@ -1,3 +1,4 @@
+import { saveUpgradeCheckpoint } from "./upgradeSafety";
 import { Capacitor } from "@capacitor/core";
 import React, { useEffect, useState } from "react";
 import { SITE } from "@/lib/site";
@@ -9,7 +10,7 @@ import {
 } from "@/lib/updateCheck";
 
 export function registerServiceWorker() {
-  if (Capacitor.isNativePlatform()) return;
+  if (isNativeOrDesktop()) return;
   if (typeof window !== "undefined" && "serviceWorker" in navigator) {
     const register = () => {
       const swUrl = `${SITE.basePath}sw.js`;
@@ -31,16 +32,23 @@ export function UpdateToast() {
 
     if (isNativeOrDesktop()) {
       let active = true;
-      checkForNativeOrDesktopUpdate()
-        .then((update) => {
-          if (active && update) {
-            setAvailableUpdate(update);
-            setShowToast(true);
-          }
-        })
-        .catch(() => {});
+      let checking = false;
+      const check = async () => {
+        if (checking || document.hidden) return;
+        checking = true;
+        try {
+          const update = await checkForNativeOrDesktopUpdate();
+          if (active && update) { setAvailableUpdate(update); setShowToast(true); }
+        } catch { /* Offline checks leave the app usable. */ }
+        finally { checking = false; }
+      };
+      void check();
+      document.addEventListener("visibilitychange", check);
+      window.addEventListener("focus", check);
       return () => {
         active = false;
+        document.removeEventListener("visibilitychange", check);
+        window.removeEventListener("focus", check);
       };
     }
 
@@ -113,7 +121,8 @@ export function UpdateToast() {
             Update available: {availableUpdate.version}
           </span>
           <a
-            href={availableUpdate.url}
+            href={availableUpdate.downloadUrl ?? availableUpdate.url}
+            onClick={(event) => { try { saveUpgradeCheckpoint(availableUpdate.version); } catch { event.preventDefault(); alert("Could not save a recovery checkpoint. Export a backup from Settings before updating."); } }}
             target="_blank"
             rel="noopener noreferrer"
             className="rounded-xl bg-ember px-3 py-1 text-xs font-bold text-white hover:bg-ember/90 transition-colors"

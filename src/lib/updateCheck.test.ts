@@ -1,6 +1,8 @@
+import { APP_VERSION } from "./appVersion";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   checkForNativeOrDesktopUpdate,
+  getInstalledAppVersion,
   compareSemver,
   dismissAppUpdate,
   UPDATE_STORAGE_KEYS,
@@ -89,4 +91,22 @@ describe("updateCheck", () => {
     });
     expect(update).toBeNull();
   });
+  it("manual checks show a dismissed newer release and provide its trusted platform asset", async () => {
+    dismissAppUpdate("v9.0.0");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({
+      tag_name: "v9.0.0", body: "Bug fixes and data-preserving upgrade", assets: [
+        { name: "Daily-Spark-v9.0.0-linux.tar.gz", browser_download_url: "https://github.com/sahaya-savari/daily-spark/releases/download/v9.0.0/linux.tar.gz" },
+        { name: "Daily-Spark-v9.0.0-windows.zip", browser_download_url: "https://github.com/sahaya-savari/daily-spark/releases/download/v9.0.0/windows.zip" },
+      ],
+    }) }));
+    const update = await checkForNativeOrDesktopUpdate({ currentVersion: "1.0.0", force: true });
+    expect(update?.version).toBe("v9.0.0");
+    expect(update?.notes).toContain("Bug fixes");
+    expect(update?.downloadUrl).toMatch(/^https:\/\/github.com\/sahaya-savari\/daily-spark\/releases\/download\//);
+  });
+
+  it("uses the compiled package version rather than published download labels", () => {
+    expect(getInstalledAppVersion()).toBe(APP_VERSION);
+  });
+
 });
