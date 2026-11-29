@@ -103,6 +103,15 @@ public class TodayWidgetProvider extends AppWidgetProvider {
 
                     JSONArray pendingList = json.optJSONArray("pendingHabits");
                     boolean expired = System.currentTimeMillis() >= json.optLong("expiresAt");
+                    if (expired) {
+                        views.setTextViewText(R.id.widget_today_subtitle, "Day rolled over - tap to sync");
+                    } else if (pendingList != null && pendingList.length() > 0) {
+                        int count = pendingList.length();
+                        views.setTextViewText(R.id.widget_today_subtitle, count + (count == 1 ? " habit left today" : " habits left today"));
+                    } else {
+                        views.setTextViewText(R.id.widget_today_subtitle, "All habits done today");
+                    }
+
                     if (pendingList != null && pendingList.length() > 0) {
                         int[] itemIds = { R.id.widget_today_item_1, R.id.widget_today_item_2, R.id.widget_today_item_3 };
                         for (int i = 0; i < itemIds.length; i++) {
@@ -119,7 +128,9 @@ public class TodayWidgetProvider extends AppWidgetProvider {
                                 action.putExtra(EXTRA_HABIT_ID, item.optString("id"));
                                 action.putExtra("day", json.optString("day"));
                                 boolean open = json.optBoolean("lockEnabled", true) || !"boolean".equals(item.optString("kind", "boolean"));
-                                PendingIntent pending = open ? PendingIntent.getActivity(context, 0, action, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE) : PendingIntent.getBroadcast(context, 0, action, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                                PendingIntent pending = open
+                                        ? PendingIntent.getActivity(context, i + 1, action, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)
+                                        : PendingIntent.getBroadcast(context, i + 1, action, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                                 views.setOnClickPendingIntent(itemIds[i], pending);
                             } else {
                                 views.setViewVisibility(itemIds[i], View.GONE);
@@ -127,7 +138,7 @@ public class TodayWidgetProvider extends AppWidgetProvider {
                         }
                     } else {
                         views.setViewVisibility(R.id.widget_today_item_1, View.VISIBLE);
-                        views.setTextViewText(R.id.widget_today_item_1, expired ? "Open Daily Spark to refresh today" : "No pending habits. Open Daily Spark");
+                        views.setTextViewText(R.id.widget_today_item_1, expired ? "Open Daily Spark to refresh today" : "\u2713  All caught up for today");
                         views.setOnClickPendingIntent(R.id.widget_today_item_1, pendingOpen);
                         views.setViewVisibility(R.id.widget_today_item_2, View.GONE);
                         views.setViewVisibility(R.id.widget_today_item_3, View.GONE);
@@ -138,13 +149,13 @@ public class TodayWidgetProvider extends AppWidgetProvider {
             // Fallback gracefully
         }
 
-        views.setInt(R.id.widget_today_container, "setBackgroundColor", palette.background);
+        views.setInt(R.id.widget_today_container, "setBackgroundResource", palette.bgDrawable);
         views.setTextColor(R.id.widget_today_title, palette.foreground);
         views.setTextColor(R.id.widget_today_subtitle, palette.muted);
         views.setTextColor(R.id.widget_today_streak_badge, palette.accent);
         int[] itemIds = { R.id.widget_today_item_1, R.id.widget_today_item_2, R.id.widget_today_item_3 };
         for (int itemId : itemIds) {
-            views.setInt(itemId, "setBackgroundColor", palette.surface);
+            views.setInt(itemId, "setBackgroundResource", palette.itemDrawable);
             views.setTextColor(itemId, palette.foreground);
         }
 

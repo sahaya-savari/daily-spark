@@ -60,7 +60,7 @@ public class StreakWidgetProvider extends AppWidgetProvider {
             /* fallback */
         }
 
-        views.setInt(R.id.widget_streak_container, "setBackgroundColor", palette.background);
+        views.setInt(R.id.widget_streak_container, "setBackgroundResource", palette.bgDrawable);
         views.setTextColor(R.id.widget_streak_count, palette.accent);
         views.setTextColor(R.id.widget_streak_label, palette.muted);
         views.setTextViewText(R.id.widget_streak_count, String.valueOf(streak));

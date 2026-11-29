@@ -47,8 +47,8 @@ public class HeatmapWidgetProvider extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.widget_heatmap_container, pendingOpen);
 
         // Render consistency bitmap
-        int width = 480;
-        int height = 180;
+        int width = 720;
+        int height = 340;
         Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
 
@@ -87,8 +87,8 @@ public class HeatmapWidgetProvider extends AppWidgetProvider {
         // Draw 10 columns x 7 rows grid
         int cols = 10;
         int rows = 7;
-        float gap = 4f;
-        float padding = 6f;
+        float gap = 10f;
+        float padding = 4f;
         float cellSize = Math.min((width - 2 * padding - (cols - 1) * gap) / cols,
                 (height - 2 * padding - (rows - 1) * gap) / rows);
         float startX = (width - (cols * cellSize + (cols - 1) * gap)) / 2f;
@@ -104,11 +104,12 @@ public class HeatmapWidgetProvider extends AppWidgetProvider {
                 float left = startX + c * (cellSize + gap);
                 float top = startY + r * (cellSize + gap);
                 RectF rect = new RectF(left, top, left + cellSize, top + cellSize);
-                canvas.drawRoundRect(rect, 4f, 4f, paint);
+                canvas.drawRoundRect(rect, 9f, 9f, paint);
             }
         }
 
-        views.setInt(R.id.widget_heatmap_container, "setBackgroundColor", theme.background);
+        views.setInt(R.id.widget_heatmap_container, "setBackgroundResource", theme.bgDrawable);
+        views.setTextColor(R.id.widget_heatmap_title, theme.foreground);
         views.setTextColor(R.id.widget_heatmap_score, theme.accent);
         views.setTextViewText(R.id.widget_heatmap_score, "70 days");
         views.setContentDescription(R.id.widget_heatmap_image, "Activity over the last 70 days");

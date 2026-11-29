@@ -3,9 +3,9 @@
     android:id="@+id/widget_today_container"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#12131A"
+    android:background="@drawable/widget_bg_minimal"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -14,29 +14,31 @@
         android:orientation="horizontal">
 
         <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_marginEnd="8dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginEnd="10dp"
             android:contentDescription="Daily Spark logo"
-            android:src="@drawable/ic_launcher_brand" />
+            android:src="@mipmap/ic_launcher" />
 
         <TextView
             android:id="@+id/widget_today_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:fontFamily="sans-serif-medium"
             android:text="Daily Spark"
-            android:textColor="#F3F4F6"
-            android:textSize="14sp"
+            android:textColor="#FAF7F5"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/widget_today_streak_badge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
             android:text="🔥 0"
-            android:textColor="#F29559"
-            android:textSize="12sp"
+            android:textColor="#BF7245"
+            android:textSize="13sp"
             android:maxLines="1"
             android:ellipsize="end"
             android:textStyle="bold" />
@@ -46,16 +48,16 @@
         android:id="@+id/widget_today_subtitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="Pending Habits"
-        android:textColor="#9CA3AF"
-        android:textSize="11sp" />
+        android:layout_marginTop="4dp"
+        android:text="Today's Habits"
+        android:textColor="#A8A29E"
+        android:textSize="12sp" />
 
     <LinearLayout
         android:id="@+id/widget_today_items_list"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="10dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
@@ -63,13 +65,18 @@
             android:id="@+id/widget_today_item_1"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="4dp"
-            android:background="#1E202B"
-            android:padding="8dp"
-            android:minHeight="44dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/widget_item_minimal"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center_vertical"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:minHeight="46dp"
             android:text="✨ Check in to Daily Spark"
-            android:textColor="#E5E7EB"
-            android:textSize="12sp"
+            android:textColor="#FAF7F5"
+            android:textSize="13sp"
             android:maxLines="1"
             android:ellipsize="end" />
 
@@ -77,13 +84,18 @@
             android:id="@+id/widget_today_item_2"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="4dp"
-            android:background="#1E202B"
-            android:padding="8dp"
-            android:minHeight="44dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/widget_item_minimal"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center_vertical"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:minHeight="46dp"
             android:text=""
-            android:textColor="#E5E7EB"
-            android:textSize="12sp"
+            android:textColor="#FAF7F5"
+            android:textSize="13sp"
             android:maxLines="1"
             android:ellipsize="end"
             android:visibility="gone" />
@@ -92,16 +104,20 @@
             android:id="@+id/widget_today_item_3"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#1E202B"
-            android:padding="8dp"
-            android:minHeight="44dp"
+            android:background="@drawable/widget_item_minimal"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center_vertical"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp"
+            android:minHeight="46dp"
             android:text=""
-            android:textColor="#E5E7EB"
-            android:textSize="12sp"
+            android:textColor="#FAF7F5"
+            android:textSize="13sp"
             android:maxLines="1"
             android:ellipsize="end"
             android:visibility="gone" />
     </LinearLayout>
 
 </LinearLayout>
-

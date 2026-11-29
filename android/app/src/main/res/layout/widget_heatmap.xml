@@ -3,9 +3,9 @@
     android:id="@+id/widget_heatmap_container"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#12131A"
+    android:background="@drawable/widget_bg_minimal"
     android:orientation="vertical"
-    android:padding="12dp">
+    android:padding="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -14,38 +14,41 @@
         android:orientation="horizontal">
 
         <ImageView
-            android:layout_width="24dp"
-            android:layout_height="24dp"
-            android:layout_marginEnd="8dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_marginEnd="10dp"
             android:contentDescription="Daily Spark logo"
-            android:src="@drawable/ic_launcher_brand" />
+            android:src="@mipmap/ic_launcher" />
 
         <TextView
+            android:id="@+id/widget_heatmap_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:fontFamily="sans-serif-medium"
             android:text="Consistency Grid"
-            android:textColor="#F3F4F6"
-            android:textSize="13sp"
+            android:textColor="#FAF7F5"
+            android:textSize="15sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/widget_heatmap_score"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-medium"
             android:text="70 days"
-            android:textColor="#38BDF8"
-            android:textSize="11sp" />
+            android:textColor="#BF7245"
+            android:textSize="12sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <ImageView
         android:id="@+id/widget_heatmap_image"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="12dp"
         android:layout_weight="1"
         android:scaleType="fitCenter"
         android:contentDescription="Consistency Heatmap" />
 
 </LinearLayout>
-
