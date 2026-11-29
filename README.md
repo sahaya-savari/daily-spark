@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🌱 Daily Spark
+<img src="./public/logo-6.png?v=1.0.3" alt="Daily Spark Logo" width="84" height="84" />
+
+# Daily Spark
 
 **A calm, offline-first streak and habit tracker for Android.**
 
@@ -16,7 +18,7 @@ No login. No ads. No tracking. Just you and your progress.
 ![Capacitor](https://img.shields.io/badge/Capacitor-119EFF?logo=capacitor&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-450%2F450%20Passing-brightgreen?style=flat&logo=vitest)
+![Tests](https://img.shields.io/badge/Tests-504%2F504%20Passing-brightgreen?style=flat&logo=vitest)
 
 [Download APK](https://github.com/sahaya-savari/daily-spark/releases) · [Web App (/app)](https://dailyspark.sahayasavari.dev/app) · [Website](https://dailyspark.sahayasavari.dev/) · [GitLab Releases](https://gitlab.com/sahaya-savari/daily-spark/-/releases) · [FAQ](./FAQ.md) · [Report an Issue](https://github.com/sahaya-savari/daily-spark/issues)
 

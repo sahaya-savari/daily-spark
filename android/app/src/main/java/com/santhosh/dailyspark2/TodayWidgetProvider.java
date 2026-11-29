@@ -73,7 +73,7 @@ public class TodayWidgetProvider extends AppWidgetProvider {
     private static void updateWidget(Context context, AppWidgetManager manager, int appWidgetId) {
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_today);
         int height = manager.getAppWidgetOptions(appWidgetId).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 200);
-        int visibleRows = Math.max(1, Math.min(3, (height - 64) / 44));
+        int visibleRows = Math.max(1, Math.min(3, (height - 90) / 54));
         WidgetThemePalette palette = WidgetThemePalette.forMode("classic");
 
         // Click on widget opens app

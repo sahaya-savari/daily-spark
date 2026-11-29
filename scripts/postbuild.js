@@ -31,10 +31,10 @@ const FALLBACK_BLOCK = /<!--fallback:start-->[\s\S]*?<!--fallback:end-->/;
 
 const HOME_DESCRIPTION =
   'A free, offline-first habit tracker for Android and the web. Track daily habits, streaks and progress without an account, ads or analytics. Optional encrypted backups.';
-const APK_FILENAME = 'Daily-Spark-v1.0.2.apk';
-const APK_SIZE_BYTES = 4289238;
+const APK_FILENAME = 'Daily-Spark-v1.0.3.apk';
+const APK_SIZE_BYTES = 5462241;
 // Keep in sync with SITE.desktop.version in src/lib/site.ts.
-const DESKTOP_VERSION = 'v1.0.1';
+const DESKTOP_VERSION = 'v1.0.3';
 const WINDOWS_ZIP_FILENAME = `Daily-Spark-${DESKTOP_VERSION}-windows.zip`;
 const LINUX_TAR_GZ_FILENAME = `Daily-Spark-${DESKTOP_VERSION}-linux.tar.gz`;
 const SITE_FAQS = JSON.parse(fs.readFileSync(faqSourcePath, 'utf8'));
@@ -84,7 +84,7 @@ const screensFallback = fallbackPage(
 
 const downloadFallback = fallbackPage(
   'Download Daily Spark for Android, Web, Windows and Linux',
-  `<p>Download the official Daily Spark v1.0.2 Android APK (${(APK_SIZE_BYTES / 1024 / 1024).toFixed(1)} MB). Core habit tracking works offline and does not require a Daily Spark account.</p>
+  `<p>Download the official Daily Spark v1.0.3 Android APK (${(APK_SIZE_BYTES / 1024 / 1024).toFixed(1)} MB). Core habit tracking works offline and does not require a Daily Spark account.</p>
         <p><a href="${BASE_PATH}${APK_FILENAME}" download style="color:#ec894c">Download the Android APK</a></p>
         <p>For desktop, open the current <a href="${BASE_PATH}app" style="color:#ec894c">Web App</a>, or download the Windows and Linux packages below. Both desktop packages are ${DESKTOP_VERSION}; each includes a launcher and offline assets, then opens the full desktop workspace in your browser. They are not native desktop windows. No macOS package is published yet.</p>
         <ul>

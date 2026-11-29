@@ -48,24 +48,24 @@ export const SITE = {
   apk: {
     // Latest *published* release, verified against the GitHub Releases API.
     // Keep this version, filename, and size aligned with the published asset.
-    version: "v1.0.2",
+    version: "v1.0.3",
     // Download the verified release asset from this site's own origin.
-    url: `${basePath}Daily-Spark-v1.0.2.apk`,
-    githubReleaseUrl: "https://github.com/sahaya-savari/daily-spark/releases/download/v1.0.2/Daily-Spark-v1.0.2.apk",
-    filename: "Daily-Spark-v1.0.2.apk",
-    // Exact release asset size: 5,017,178 bytes (about 4.8 MiB).
-    sizeBytes: 5017178,
-    size: "4.8 MB",
+    url: `${basePath}Daily-Spark-v1.0.3.apk`,
+    githubReleaseUrl: "https://github.com/sahaya-savari/daily-spark/releases/download/v1.0.3/Daily-Spark-v1.0.3.apk",
+    filename: "Daily-Spark-v1.0.3.apk",
+    // Exact release asset size: 5,462,241 bytes (about 5.2 MiB).
+    sizeBytes: 5462241,
+    size: "5.2 MB",
   },
   desktop: {
-    version: "v1.0.2",
-    windowsZip: `${basePath}Daily-Spark-v1.0.2-windows.zip`,
-    windowsExe: `${basePath}Daily-Spark-v1.0.2-windows.exe`,
-    linuxTarGz: `${basePath}Daily-Spark-v1.0.2-linux.tar.gz`,
-    windowsZipFilename: "Daily-Spark-v1.0.2-windows.zip",
-    linuxTarGzFilename: "Daily-Spark-v1.0.2-linux.tar.gz",
-    githubWindowsUrl: "https://github.com/sahaya-savari/daily-spark/releases/download/v1.0.2/Daily-Spark-v1.0.2-windows.zip",
-    githubLinuxUrl: "https://github.com/sahaya-savari/daily-spark/releases/download/v1.0.2/Daily-Spark-v1.0.2-linux.tar.gz",
+    version: "v1.0.3",
+    windowsZip: `${basePath}Daily-Spark-v1.0.3-windows.zip`,
+    windowsExe: `${basePath}Daily-Spark-v1.0.3-windows.exe`,
+    linuxTarGz: `${basePath}Daily-Spark-v1.0.3-linux.tar.gz`,
+    windowsZipFilename: "Daily-Spark-v1.0.3-windows.zip",
+    linuxTarGzFilename: "Daily-Spark-v1.0.3-linux.tar.gz",
+    githubWindowsUrl: "https://github.com/sahaya-savari/daily-spark/releases/download/v1.0.3/Daily-Spark-v1.0.3-windows.zip",
+    githubLinuxUrl: "https://github.com/sahaya-savari/daily-spark/releases/download/v1.0.3/Daily-Spark-v1.0.3-linux.tar.gz",
   },
   // The website's own unreleased version. Mirrors "version" in package.json;
   // do not surface it next to the APK download. The download UI must use
