@@ -13,8 +13,8 @@ import { DownloadApkButton } from "@/components/ui/DownloadApkButton";
 import { SITE, siteUrl } from "@/lib/site";
 import { PlatformDownloadGrid } from "@/components/landing/PlatformDownloadGrid";
 
-const title = "Download Daily Spark for Android, Web, Windows and Linux";
-const description = "Download Daily Spark for Android, or use the web app on desktop. Windows and Linux desktop packages are also available; macOS is not yet supported.";
+const title = "Download Daily Spark for Android, Web, Windows, Linux and macOS";
+const description = "Download the Android APK or standalone Windows, Linux and macOS apps. Daily Spark also works in your browser. Choose your platform and see the current app version.";
 
 export const Route = createFileRoute("/download")({
   head: () => ({
@@ -59,7 +59,7 @@ function Download() {
         Skip to content
       </a>
       <SiteHeader sticky={false} />
-      <main id="main" tabIndex={-1} className="mx-auto max-w-3xl px-4 sm:px-6 py-12 sm:py-20 w-full outline-none">
+      <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-20 w-full outline-none">
         <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-bold">Download</h1>
         <p className="mt-3 sm:mt-4 text-base sm:text-lg text-muted-foreground">
           Choose the version that fits your device. Every option keeps the same calm, local-first experience.

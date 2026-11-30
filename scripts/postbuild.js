@@ -161,12 +161,12 @@ const ROUTES = {
     fallback: screensFallback,
   },
   '/download': {
-    title: 'Download Daily Spark for Android, Web, Windows and Linux',
+    title: 'Download Daily Spark for Android, Web, Windows, Linux and macOS',
     // Keep these values identical to SITE.apk in src/lib/site.ts and the
     // SoftwareApplication JSON-LD in index.html; they describe the published
     // APK, not the website's own version.
     description:
-      'Download Daily Spark v1.0.2 for Android, use the current Web App, or get v1.0.1 desktop packages for Windows and Linux. macOS is not yet available.',
+      'Download the Android APK or standalone Windows, Linux and macOS apps. Daily Spark also works in your browser. Choose your platform and see the current app version.',
     canonical: `${SITE_URL}download/`,
     ogType: 'website',
     twitterCard: 'summary_large_image',

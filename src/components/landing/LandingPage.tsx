@@ -523,7 +523,7 @@ export function LandingPage({ targetSection }: LandingPageProps) {
             />
             <h2 className="mb-3 sm:mb-4 font-display text-[34px] sm:text-[42px] md:text-[50px] font-bold text-foreground">Get Daily Spark</h2>
             <p className="mx-auto max-w-[52ch] text-base sm:text-lg text-muted-foreground">
-              One calm habit tracker for your phone, browser, Windows, or Linux computer.
+              One calm habit tracker for your phone, browser, Windows, Linux, or Mac.
             </p>
             <div className="mx-auto mb-7 mt-8 max-w-5xl text-left"><PlatformDownloadGrid compact /></div>
 
