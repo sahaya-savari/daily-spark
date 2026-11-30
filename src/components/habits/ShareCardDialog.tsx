@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { Download, Share2, Sparkles, Trophy, Flame, Shield, ArrowRight } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
+import { isTauriDesktop } from "@/lib/updateCheck";
+import { saveDesktopFile } from "@/lib/exportFile";
 import { Share } from "@capacitor/share";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -188,6 +190,14 @@ export const ShareCardDialog: React.FC<ShareCardDialogProps> = ({
   const handleShareOrDownload = async () => {
     hapticEngine.crescendoPulse();
     if (!dataUrl) return;
+
+    if (isTauriDesktop()) {
+      try {
+        const bytes = Uint8Array.from(atob(dataUrl.split(",")[1]), (char) => char.charCodeAt(0));
+        await saveDesktopFile(bytes, `daily_spark_milestone_${new Date().toISOString().slice(0, 10)}.png`);
+      } catch (error) { console.error(error); }
+      return;
+    }
 
     if (Capacitor.isNativePlatform()) {
       try {

@@ -408,7 +408,7 @@ export function ModernSettingsView({
   };
 
   return (
-    <div className={cn("w-full mx-auto px-1 sm:px-2 py-4 space-y-6", !embedded ? "max-w-xl lg:max-w-4xl lg:grid lg:grid-cols-12 lg:gap-8 lg:space-y-0" : "max-w-xl")}>
+    <div className={cn("w-full mx-auto px-1 sm:px-2 py-4 space-y-6", !embedded ? "max-w-xl lg:max-w-none lg:grid lg:grid-cols-12 lg:gap-8 lg:space-y-0" : "max-w-xl")}>
       {/* Hidden file input for uploading custom avatar photo */}
       <input
         ref={fileInputRef}

@@ -1,4 +1,5 @@
 import { APP_VERSION } from "./appVersion";
+vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn().mockResolvedValue(["macos", "aarch64"]) }));
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   checkForNativeOrDesktopUpdate,
@@ -14,6 +15,7 @@ describe("updateCheck", () => {
   });
 
   afterEach(() => {
+    Reflect.deleteProperty(window, "__TAURI_INTERNALS__");
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
@@ -107,6 +109,23 @@ describe("updateCheck", () => {
 
   it("uses the compiled package version rather than published download labels", () => {
     expect(getInstalledAppVersion()).toBe(APP_VERSION);
+  });
+
+  it("keeps desktop updates on their own channel and chooses the matching Mac architecture", async () => {
+    Object.defineProperty(window, "__TAURI_INTERNALS__", { value: {}, configurable: true });
+    const assetBase = "https://github.com/sahaya-savari/daily-spark/releases/download/desktop-v2.0.0/";
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => [
+      { tag_name: "v9.0.0", assets: [] },
+      { tag_name: "desktop-v2.0.0", assets: [
+        { name: "Daily-Spark-v2.0.0-macos-x64.dmg", browser_download_url: `${assetBase}intel.dmg` },
+        { name: "Daily-Spark-v2.0.0-macos-arm64.dmg", browser_download_url: `${assetBase}arm.dmg` },
+      ] },
+    ] });
+    vi.stubGlobal("fetch", fetchMock);
+    const update = await checkForNativeOrDesktopUpdate({ currentVersion: "1.1.0", force: true });
+    expect(fetchMock.mock.calls[0][0]).toContain("releases?per_page=30");
+    expect(update?.version).toBe("v2.0.0");
+    expect(update?.downloadUrl).toBe(`${assetBase}arm.dmg`);
   });
 
 });

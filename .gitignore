@@ -72,6 +72,10 @@ android/app/build/outputs/
 .playwright-mcp/
 .codex/
 dist-desktop/
+dist-native/
+release-desktop/
+src-tauri/target/
+src-tauri/gen/
 .agents/teamwork/
 
 # Local-only planning documents (NEVER PUSH TO GITHUB)

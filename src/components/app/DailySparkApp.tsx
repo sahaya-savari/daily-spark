@@ -1,4 +1,5 @@
 import { WidgetRefresh } from "@/lib/habits/widgetBridge";
+import { isTauriDesktop } from "@/lib/updateCheck";
 import { isBiometricPromptActive } from "@/lib/habits/lock";
 import { folderBackup, isAndroid } from "@/lib/habits/folderBackup";
 import { LocalNotifications } from "@capacitor/local-notifications";
@@ -416,11 +417,23 @@ export function DailySparkApp({
       if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) {
         e.preventDefault();
         setIsCommandPaletteOpen((prev) => !prev);
+        return;
+      }
+      const target = e.target;
+      if (embedded || !window.matchMedia("(min-width: 1024px)").matches ||
+          (target instanceof HTMLElement && (target.closest("input, textarea, select, [contenteditable=true]") ||
+          document.querySelector('[role="dialog"]')))) return;
+      if ((e.altKey || e.metaKey) && /^[1-4]$/.test(e.key)) {
+        e.preventDefault();
+        setActiveTab(Number(e.key) - 1);
+      } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "n") {
+        e.preventDefault();
+        setIsAddOpen(true);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [embedded]);
 
   // Keep state ref updated for hardware back button handler
   const backAction = useRef(() => {});
@@ -885,7 +898,7 @@ export function DailySparkApp({
       )}
       {/* Desktop Sidebar Navigation Rail (matching Image 4 on wide viewports) */}
       {!embedded && (
-        <aside className="hidden lg:flex w-64 flex-col justify-between border-r border-border/40 bg-surface/80 backdrop-blur-md p-5 shrink-0 min-h-screen sticky top-0 h-screen select-none">
+        <aside className="hidden lg:flex w-56 flex-col justify-between gap-8 border-r border-border/40 bg-surface/80 p-4 shrink-0 sticky top-0 h-dvh overflow-y-auto select-none">
           <div className="space-y-6">
             <div className="flex items-center justify-between gap-2 px-2">
               <div className="flex items-center gap-3 min-w-0">
@@ -895,7 +908,7 @@ export function DailySparkApp({
                   <p className="text-[11px] text-muted-foreground">Calm &amp; Offline</p>
                 </div>
               </div>
-              {!Capacitor.isNativePlatform() && (
+              {!Capacitor.isNativePlatform() && !isTauriDesktop() && (
                 <a
                   href={SITE.basePath}
                   aria-label="Exit to Home"
@@ -1117,10 +1130,20 @@ export function DailySparkApp({
       {/* Main Content Area */}
       <main
         className={cn(
-          "mx-auto w-full max-w-lg flex-1 px-4", !embedded && "lg:max-w-4xl lg:px-8",
+          "mx-auto w-full max-w-lg min-w-0 flex-1 px-4", !embedded && "lg:max-w-[1320px] lg:px-8 lg:pb-10 xl:px-10",
           embedded ? "overflow-y-auto overscroll-contain scrollbar-none pt-3 pb-32" : "pt-4"
         )}
       >
+        {!embedded && <div className="mb-7 hidden lg:flex items-center justify-between gap-4 border-b border-border/40 pb-5 pt-2">
+          <div>
+            <p className="text-xs font-medium text-muted-foreground">Your workspace</p>
+            <h1 className="mt-1 font-display text-2xl font-bold tracking-tight">{["Today", "Habit library", "Progress", "Settings"][activeTab]}</h1>
+          </div>
+          <div className="flex items-center gap-4">
+            <span className="flex items-center gap-2 text-xs text-muted-foreground"><span className="size-1.5 rounded-full bg-ember" />Stored on this device</span>
+            <Button onClick={() => setIsCreateMenuOpen(true)} className="gap-2 rounded-xl px-4"><PixelPlus className="size-4" />Create</Button>
+          </div>
+        </div>}
         <div key={activeTab} className="tab-pane-transition">
         {/* ============================================================== */}
         {/* TAB 0: TODAY (HOME)                                            */}
@@ -1398,7 +1421,7 @@ export function DailySparkApp({
                     )}
                   </div>
                 ) : (
-                  <div className={cn("space-y-3", !embedded && "xl:grid xl:grid-cols-2 xl:gap-3.5 xl:space-y-0")}>
+                  <div className="space-y-3">
                     {todayHabits.map((h) => (
                       <NeoGlassHabitCard
                         key={h.id}

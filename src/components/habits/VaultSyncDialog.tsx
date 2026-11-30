@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { exportTextFile } from "@/lib/exportFile";
 import {
   ShieldCheck,
   Lock,
@@ -61,15 +62,9 @@ export const VaultSyncDialog: React.FC<VaultSyncDialogProps> = ({
       };
 
       const encrypted = await encryptVault(payload, passphrase.trim());
-      const blob = new Blob([JSON.stringify(encrypted, null, 2)], {
-        type: "application/json",
-      });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `daily-spark-vault-${new Date().toISOString().slice(0, 10)}.enc.json`;
-      a.click();
-      URL.revokeObjectURL(url);
+      await exportTextFile(JSON.stringify(encrypted, null, 2),
+        `daily-spark-vault-${new Date().toISOString().slice(0, 10)}.enc.json`,
+        "application/json", "Encrypted vault");
       setImportStatus("Vault encrypted & downloaded successfully!");
     } catch (e) {
       setErrorMessage(e instanceof Error ? e.message : "Encryption failed");

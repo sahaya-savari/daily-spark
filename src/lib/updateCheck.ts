@@ -127,13 +127,14 @@ export async function checkForNativeOrDesktopUpdate(options?: {
   const timeoutId = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
   try {
-    const response = await fetch(GITHUB_LATEST_RELEASE_API, {
+    const desktop = isTauriDesktop();
+    const response = await fetch(desktop ? GITHUB_LATEST_RELEASE_API.replace("/latest", "?per_page=30") : GITHUB_LATEST_RELEASE_API, {
       headers: { Accept: "application/vnd.github+json" },
       signal: controller.signal,
     });
     if (!response.ok) return null;
 
-    const data = (await response.json()) as {
+    type Release = {
       tag_name?: unknown;
       html_url?: unknown;
       draft?: unknown;
@@ -141,11 +142,17 @@ export async function checkForNativeOrDesktopUpdate(options?: {
       body?: unknown;
       assets?: { name: string; browser_download_url: string }[];
     };
+    const payload = await response.json();
+    const data: Release | undefined = desktop
+      ? (Array.isArray(payload) ? payload : []).find((item: Release) =>
+          !item.draft && !item.prerelease && typeof item.tag_name === "string" && item.tag_name.startsWith("desktop-v"))
+      : payload;
+    if (!data) return null;
     if (data.draft === true || data.prerelease === true) return null;
     if (typeof data.tag_name !== "string") return null;
 
     const release: AvailableUpdate = {
-      version: data.tag_name.trim(),
+      version: data.tag_name.trim().replace(/^desktop-/, ""),
       url:
         typeof data.html_url === "string" && data.html_url.startsWith("https://")
           ? data.html_url
@@ -155,7 +162,14 @@ export async function checkForNativeOrDesktopUpdate(options?: {
     if (typeof data.body === "string" && data.body.trim()) release.notes = data.body.slice(0, 12000);
     const platform = Capacitor.getPlatform();
     const agent = navigator.userAgent;
-    const pattern = platform === "android" ? /(?:universal.*\.apk$|Daily-Spark.*\.apk$)/i : /Windows/i.test(agent) ? /windows.*\.(?:zip|msi|exe)$/i : /Mac/i.test(agent) ? /\.(?:dmg|app\.tar\.gz)$/i : /linux.*\.(?:tar\.gz|deb|AppImage)$/i;
+    let pattern = platform === "android" ? /(?:universal.*\.apk$|Daily-Spark.*\.apk$)/i : /Windows/i.test(agent) ? /windows.*\.(?:zip|msi|exe)$/i : /Mac/i.test(agent) ? /\.(?:dmg|app\.tar\.gz)$/i : /linux.*\.(?:tar\.gz|deb|AppImage)$/i;
+    if (desktop) {
+      const { invoke } = await import("@tauri-apps/api/core");
+      const [os, arch] = await invoke<[string, string]>("desktop_platform");
+      pattern = os === "windows" ? /windows-x64-setup\.exe$/i : os === "macos"
+        ? (arch === "aarch64" ? /macos-arm64\.dmg$/i : /macos-x64\.dmg$/i)
+        : /linux-x86_64\.AppImage$/i;
+    }
     const asset = Array.isArray(data.assets) ? data.assets.find(asset => pattern.test(asset.name) && asset.browser_download_url.startsWith("https://github.com/sahaya-savari/daily-spark/releases/download/")) : undefined;
     if (asset) release.downloadUrl = asset.browser_download_url;
 

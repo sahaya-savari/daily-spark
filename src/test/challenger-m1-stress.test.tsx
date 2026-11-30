@@ -54,7 +54,7 @@ describe("Empirical Challenger M1-2: Stress & Boundary Verification", () => {
       expect(desktopRail).not.toBeNull();
       expect(desktopRail?.className).toContain("hidden");
       expect(desktopRail?.className).toContain("lg:flex");
-      expect(desktopRail?.className).toContain("w-64");
+      expect(desktopRail?.className).toContain("w-56");
       expect(desktopRail?.className).toContain("sticky");
 
       // Mobile header: visible on <1024px, hidden on >=1024px
@@ -71,7 +71,7 @@ describe("Empirical Challenger M1-2: Stress & Boundary Verification", () => {
       const main = container.querySelector("main");
       expect(main).not.toBeNull();
       expect(main?.className).toContain("max-w-lg");
-      expect(main?.className).toContain("lg:max-w-4xl");
+      expect(main?.className).toContain("lg:max-w-[1320px]");
       expect(main?.className).toContain("lg:px-8");
     });
 

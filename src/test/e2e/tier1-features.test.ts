@@ -1209,39 +1209,24 @@ describe("Tier 1: Feature Inventory Requirements Verification", () => {
   // =========================================================================
   // Feature 18: Desktop Packaging & Tauri 2 Configuration (R5)
   // =========================================================================
-  describe("Feature 18: Desktop Packaging & Tauri 2 Configuration", () => {
-    it("18.1 verifies scripts/build-desktop.js generates Windows (.exe/.zip) package configs", () => {
-      const scriptPath = path.resolve(process.cwd(), "scripts/build-desktop.js");
-      expect(fs.existsSync(scriptPath)).toBe(true);
-      const content = fs.readFileSync(scriptPath, "utf-8");
-      expect(content).toContain("Daily-Spark.exe");
-      expect(content).toContain("windows.zip");
+  describe("Feature 18: Installed desktop packages", () => {
+    const config = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "src-tauri/tauri.conf.json"), "utf8"));
+    it("bundles the dedicated offline tracker output", () => {
+      expect(config.build.frontendDist).toBe("../dist-native");
+      expect(config.build.beforeBuildCommand).toBe("npm run build:desktop:frontend");
     });
-
-    it("18.2 verifies scripts/build-desktop.js generates Linux (.tar.gz) package configs", () => {
-      const scriptPath = path.resolve(process.cwd(), "scripts/build-desktop.js");
-      const content = fs.readFileSync(scriptPath, "utf-8");
-      expect(content).toContain("linux.tar.gz");
-      expect(content).toContain("daily-spark.desktop");
+    it("preserves the desktop app identity for upgrades", () => {
+      expect(config.identifier).toBe("app.dailyspark.app");
     });
-
-    it("18.3 verifies desktop packaging script includes offline fallback loopback server", () => {
-      const scriptPath = path.resolve(process.cwd(), "scripts/build-desktop.js");
-      const content = fs.readFileSync(scriptPath, "utf-8");
-      expect(content).toContain("HttpListener");
-      expect(content).toContain("localhost");
+    it("supplies WebView2 without needing an installation-time download", () => {
+      expect(config.bundle.windows.webviewInstallMode.type).toBe("offlineInstaller");
     });
-
-    it("18.4 validates package.json contains desktop build script trigger", () => {
-      const pkgPath = path.resolve(process.cwd(), "package.json");
-      const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf-8"));
-      expect(pkg.scripts["build:desktop"]).toBe("node scripts/build-desktop.js");
+    it("keeps desktop windows wide enough for persistent navigation", () => {
+      expect(config.app.windows[0].minWidth).toBeGreaterThanOrEqual(1024);
     });
-
-    it("18.5 verifies desktop packaging script handles missing dist by triggering web build", () => {
-      const scriptPath = path.resolve(process.cwd(), "scripts/build-desktop.js");
-      const content = fs.readFileSync(scriptPath, "utf-8");
-      expect(content).toContain("npm run build");
+    it("has a restrictive production content policy", () => {
+      expect(config.app.security.csp).toContain("object-src 'none'");
+      expect(config.app.security.csp).not.toContain("unsafe-eval");
     });
   });
 });

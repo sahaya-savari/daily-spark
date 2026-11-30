@@ -5,7 +5,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "build", "android", "public"] },
+  { ignores: ["dist", "dist-native", "dist-desktop", "release-desktop", "src-tauri/target", "src-tauri/gen", "build", "android", "public"] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ["**/*.{ts,tsx}"],

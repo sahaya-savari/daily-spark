@@ -1013,54 +1013,28 @@ describe("Tier 2: Boundary Value Analysis & Edge Cases", () => {
   // =========================================================================
   // Feature 18 Boundary: Desktop Packaging & Tauri 2 Configuration
   // =========================================================================
-  describe("Feature 18 Boundary: Desktop Packaging & Tauri 2 Configuration", () => {
-    it("18.1 validates build-desktop.js existence and executable permissions structure", () => {
-      const scriptPath = path.resolve(process.cwd(), "scripts/build-desktop.js");
-      expect(fs.existsSync(scriptPath)).toBe(true);
-      const stat = fs.statSync(scriptPath);
-      expect(stat.size).toBeGreaterThan(1000);
+  describe("Feature 18 Boundary: Desktop capabilities", () => {
+    const capability = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "src-tauri/capabilities/default.json"), "utf8"));
+    const config = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "src-tauri/tauri.conf.json"), "utf8"));
+    it("limits privileged operations to the main window", () => {
+      expect(capability.windows).toEqual(["main"]);
+      expect(capability.remote).toBeUndefined();
     });
-
-    it("18.2 checks build-desktop.js handles Linux XDG desktop entry specification", () => {
-      const scriptPath = path.resolve(process.cwd(), "scripts/build-desktop.js");
-      const content = fs.readFileSync(scriptPath, "utf-8");
-      expect(content).toContain("[Desktop Entry]");
-      expect(content).toContain("Type=Application");
+    it("permits saving exports with the native save dialog", () => {
+      expect(capability.permissions).toContain("dialog:allow-save");
+      expect(capability.permissions).toContain("fs:allow-write-file");
     });
-
-    it("18.3 checks build-desktop.js handles Windows portable batch launcher fallback", () => {
-      const scriptPath = path.resolve(process.cwd(), "scripts/build-desktop.js");
-      const content = fs.readFileSync(scriptPath, "utf-8");
-      expect(content).toContain("Launch-Daily-Spark.bat");
+    it("does not grant arbitrary filesystem or shell access", () => {
+      expect(capability.permissions).not.toContain("fs:default");
+      expect(capability.permissions).not.toContain("shell:allow-execute");
     });
-
-    it("18.4 validates Tauri 2 configuration format requirements (tauri.conf.json)", () => {
-      const sampleTauriConfig = {
-        productName: "daily-spark",
-        version: "1.0.1",
-        identifier: "app.dailyspark.app",
-        build: {
-          frontendDist: "../dist",
-        },
-        app: {
-          windows: [
-            {
-              title: "Daily Spark",
-              width: 1180,
-              height: 820,
-            },
-          ],
-        },
-      };
-      expect(sampleTauriConfig.productName).toBe("daily-spark");
-      expect(sampleTauriConfig.app.windows[0].width).toBe(1180);
+    it("supports readable desktop window resizing", () => {
+      expect(config.app.windows[0].resizable).toBe(true);
+      expect(config.app.windows[0].minHeight).toBeGreaterThanOrEqual(640);
     });
-
-    it("18.5 verifies cross-platform path resolution uses path module rather than hardcoded slashes", () => {
-      const scriptPath = path.resolve(process.cwd(), "scripts/build-desktop.js");
-      const content = fs.readFileSync(scriptPath, "utf-8");
-      expect(content).toContain("path.join");
-      expect(content).toContain("path.resolve");
+    it("uses a local bundled frontend rather than a remote app URL", () => {
+      expect(config.build.frontendDist).not.toMatch(/^https?:/);
+      expect(config.app.windows[0].url).toBeUndefined();
     });
   });
 });
