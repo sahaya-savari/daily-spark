@@ -28,7 +28,7 @@ describe("dedicated website pages", () => {
       [/Intel Mac/i, "macos-x64.dmg"],
     ] as const) {
       const href = screen.getByRole("link", { name }).getAttribute("href");
-      expect(href).toMatch(/releases\/download\/desktop-v/);
+      expect(href).toMatch(/releases\/download\/(?:desktop-)?v\d+\.\d+\.\d+\//);
       expect(href?.endsWith(suffix)).toBe(true);
     }
   });

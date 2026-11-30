@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 
 const { version } = JSON.parse(readFileSync("package.json", "utf8"));
 const tag = process.env.DESKTOP_RELEASE_TAG ?? `v${version}`;
-if (tag !== `desktop-v${version}`) throw new Error("Release tag does not match desktop version");
+if (tag !== `v${version}` && tag !== `desktop-v${version}`) throw new Error("Release tag does not match product version");
 const api = `${process.env.CI_API_V4_URL}/projects/${process.env.CI_PROJECT_ID}`;
 const headers = { "JOB-TOKEN": process.env.CI_JOB_TOKEN };
 if (!headers["JOB-TOKEN"]) throw new Error("Run this publisher inside GitLab CI");
