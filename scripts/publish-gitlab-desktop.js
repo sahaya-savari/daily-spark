@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 
-const tag = process.env.DESKTOP_RELEASE_TAG;
 const { version } = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8"));
+const tag = process.env.DESKTOP_RELEASE_TAG ?? `desktop-v${version}`;
 if (tag !== `desktop-v${version}`) throw new Error("Release tag does not match desktop version");
 const api = `${process.env.CI_API_V4_URL}/projects/${process.env.CI_PROJECT_ID}`;
 const headers = { "JOB-TOKEN": process.env.CI_JOB_TOKEN };
@@ -17,6 +17,16 @@ const release = await (await checkedFetch(`${github}/releases/tags/${tag}`)).jso
 if (release.draft || release.prerelease) throw new Error("Only published stable releases can be mirrored");
 const expected = ["windows-x64-setup.exe", "linux-x86_64.AppImage", "linux-amd64.deb", "macos-arm64.dmg", "macos-x64.dmg"]
   .map((suffix) => `Daily-Spark-v${version}-${suffix}`);
+const existing = await fetch(`${api}/releases/${tag}`, { headers });
+if (existing.ok) {
+  const current = await existing.json();
+  if (expected.every((name) => current.assets?.links?.some((link) => link.name === name))) {
+    console.log(`GitLab already mirrors all desktop packages for ${tag}`);
+    process.exit(0);
+  }
+} else if (existing.status !== 404) {
+  throw new Error(`Cannot inspect GitLab release: ${existing.status}`);
+}
 const checksums = new Map();
 const checksumAssets = release.assets.filter((asset) => /^SHA256SUMS-[a-z0-9-]+\.txt$/.test(asset.name));
 for (const asset of checksumAssets) {
@@ -41,7 +51,6 @@ for (const filename of [...expected, ...checksumAssets.map((asset) => asset.name
   console.log(`Mirrored and verified ${filename} (${bytes.length} bytes)`);
 }
 const tagRef = await (await checkedFetch(`${github}/git/ref/tags/${tag}`)).json();
-const existing = await fetch(`${api}/releases/${tag}`, { headers });
 const body = {
   name: `Daily Spark desktop v${version}`,
   description: readFileSync("docs/DESKTOP_RELEASE.md", "utf8"),
