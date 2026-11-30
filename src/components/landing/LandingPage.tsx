@@ -260,22 +260,20 @@ export function LandingPage({ targetSection }: LandingPageProps) {
                 className="grid grid-cols-2 gap-2"
               >
                 <a
-                  href={SITE.desktop.windowsZip}
-                  download={SITE.desktop.windowsZipFilename}
+                  href={SITE.desktop.windowsExe}
                   className="group flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-xl border border-white/10 bg-surface/70 px-3 py-1.5 text-left transition-colors hover:border-ember/40 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
                 >
                   <span className="flex min-w-0 items-center gap-2">
                     <Monitor aria-hidden="true" className="size-3.5 shrink-0 text-ember" />
                     <span className="min-w-0">
-                      <span className="block truncate text-xs font-semibold text-foreground">Windows ZIP</span>
-                      <span className="block text-[10px] text-faint">{SITE.desktop.version} · Portable</span>
+                      <span className="block truncate text-xs font-semibold text-foreground">Windows .exe</span>
+                      <span className="block text-[10px] text-faint">{SITE.desktop.version} · Desktop app</span>
                     </span>
                   </span>
                   <Download aria-hidden="true" className="size-3.5 shrink-0 text-ember/80" />
                 </a>
                 <a
-                  href={SITE.desktop.linuxTarGz}
-                  download={SITE.desktop.linuxTarGzFilename}
+                  href={SITE.desktop.linuxAppImage}
                   className="group flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-xl border border-white/10 bg-surface/70 px-3 py-1.5 text-left transition-colors hover:border-ember/40 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
                 >
                   <span className="flex min-w-0 items-center gap-2">
@@ -289,6 +287,7 @@ export function LandingPage({ targetSection }: LandingPageProps) {
                 </a>
               </div>
 
+              <Link to="/download" className="flex min-h-11 items-center justify-between rounded-xl px-3 text-xs font-semibold text-ember hover:bg-ember/10">macOS - Apple Silicon and Intel<Download aria-hidden="true" className="size-3.5" /></Link>
               <div role="group" aria-label="More project and release links" className="grid grid-cols-3 gap-1.5 border-t border-white/10 pt-2">
                 <a
                   href={SITE.repo}

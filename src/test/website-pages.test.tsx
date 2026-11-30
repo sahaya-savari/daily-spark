@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/landing/SiteChrome";
 import { ResourcePage } from "@/components/landing/ResourcePage";
 import { LandingPage } from "@/components/landing/LandingPage";
 import { SITE_PAGES } from "@/lib/site-pages";
+import { PlatformDownloadGrid } from "@/components/landing/PlatformDownloadGrid";
 
 const { routerStub } = vi.hoisted(() => ({ routerStub: { navigate: vi.fn() } }));
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
@@ -17,6 +18,20 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
 }));
 
 describe("dedicated website pages", () => {
+  it("offers installed desktop packages for every supported platform and Mac architecture", () => {
+    render(<PlatformDownloadGrid />);
+    for (const [name, suffix] of [
+      [/Download \.exe/i, "windows-x64-setup.exe"],
+      [/Download \.AppImage/i, "linux-x86_64.AppImage"],
+      [/Download \.deb/i, "linux-amd64.deb"],
+      [/Apple Silicon/i, "macos-arm64.dmg"],
+      [/Intel Mac/i, "macos-x64.dmg"],
+    ] as const) {
+      const href = screen.getByRole("link", { name }).getAttribute("href");
+      expect(href).toMatch(/releases\/download\/desktop-v/);
+      expect(href?.endsWith(suffix)).toBe(true);
+    }
+  });
   it("matches every resource page without falling back to the homepage", () => {
     const router = createRouter({ routeTree });
     for (const page of Object.values(SITE_PAGES)) {

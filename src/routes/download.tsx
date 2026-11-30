@@ -66,7 +66,7 @@ function Download() {
         </p>
 
         <p className="mt-4 rounded-xl border border-white/10 bg-surface/60 px-4 py-3 text-sm leading-relaxed text-muted-foreground">
-          The Android APK is {SITE.apk.version}. Windows and Linux packages are {SITE.desktop.version} and open the full desktop workspace in your browser. There is no macOS package yet; on a Mac, use the Web App.
+          Android APK: {SITE.apk.version}. Standalone desktop apps for Windows, Linux and macOS: {SITE.desktop.version}. Each desktop app opens in its own window and keeps your habits on this computer.
         </p>
 
         <section aria-labelledby="platforms-title" className="mt-8 sm:mt-10">
@@ -204,36 +204,14 @@ function Download() {
           </div>
         </section>
 
-        {/* Windows, Linux, and Web Desktop */}
         <section className="glass-surface mt-8 rounded-2xl p-5 sm:p-6">
-          <h2 className="font-display text-lg sm:text-xl font-semibold tracking-wide">Windows &amp; Linux desktop packages</h2>
-          <p className="mt-2 text-sm sm:text-[15px] leading-relaxed text-muted-foreground">
-            These portable packages include the app assets and a launcher. They run a local server and open Daily Spark’s full desktop workspace in your default browser; they are not native desktop windows. Use the Web App for the current version. No macOS package is published yet.
-          </p>
-          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <a
-              href={SITE.desktop.windowsZip}
-              download={SITE.desktop.windowsZipFilename}
-              className="glass-pill flex items-center justify-between p-3.5 rounded-xl border border-white/10 hover:border-ember/40 transition-all text-left"
-            >
-              <div>
-                <p className="font-sans font-semibold text-sm text-foreground">Windows portable ZIP</p>
-                <p className="text-xs text-muted-foreground">{SITE.desktop.version} · Launcher + offline assets</p>
-              </div>
-              <PixelDownload className="size-4 text-ember shrink-0" />
-            </a>
-
-            <a
-              href={SITE.desktop.linuxTarGz}
-              download={SITE.desktop.linuxTarGzFilename}
-              className="glass-pill flex items-center justify-between p-3.5 rounded-xl border border-white/10 hover:border-ember/40 transition-all text-left"
-            >
-              <div>
-                <p className="font-sans font-semibold text-sm text-foreground">Linux portable archive</p>
-                <p className="text-xs text-muted-foreground">{SITE.desktop.version} · Launcher + offline assets</p>
-              </div>
-              <PixelDownload className="size-4 text-ember shrink-0" />
-            </a>
+          <h2 className="font-display text-lg font-semibold">Desktop installation notes</h2>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Windows 10/11 x64 ? Linux x86_64 ? macOS 11 or newer. On Linux, make the AppImage executable before opening it; some distributions also need FUSE compatibility libraries. On macOS, open the DMG and drag Daily Spark into Applications.</p>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">These desktop builds are unsigned, and macOS builds are not Apple-notarized. Windows may show SmartScreen and macOS may block an unrecognized developer. Review the release notes before installing.</p>
+          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Moving from the web app or an older browser launcher? Export a Full Backup there, then import it in desktop Settings. Desktop data is stored separately. Background desktop reminders and Android widgets are not included.</p>
+          <div className="mt-4 flex flex-wrap gap-4 text-sm text-ember">
+            <a href={SITE.desktop.releaseUrl} className="inline-flex min-h-11 items-center hover:underline">GitHub release and checksums</a>
+            <a href={SITE.desktop.gitlabReleaseUrl} className="inline-flex min-h-11 items-center hover:underline">GitLab download mirror</a>
           </div>
         </section>
 

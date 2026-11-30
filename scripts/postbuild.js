@@ -34,9 +34,10 @@ const HOME_DESCRIPTION =
 const APK_FILENAME = 'Daily-Spark-v1.0.3.apk';
 const APK_SIZE_BYTES = 5462241;
 // Keep in sync with SITE.desktop.version in src/lib/site.ts.
-const DESKTOP_VERSION = 'v1.0.3';
-const WINDOWS_ZIP_FILENAME = `Daily-Spark-${DESKTOP_VERSION}-windows.zip`;
-const LINUX_TAR_GZ_FILENAME = `Daily-Spark-${DESKTOP_VERSION}-linux.tar.gz`;
+const DESKTOP_VERSION = 'v1.1.0';
+const DESKTOP_RELEASE_URL = 'https://github.com/sahaya-savari/daily-spark/releases/download/desktop-v1.1.0';
+const WINDOWS_EXE_FILENAME = `Daily-Spark-${DESKTOP_VERSION}-windows-x64-setup.exe`;
+const LINUX_APPIMAGE_FILENAME = `Daily-Spark-${DESKTOP_VERSION}-linux-x86_64.AppImage`;
 const SITE_FAQS = JSON.parse(fs.readFileSync(faqSourcePath, 'utf8'));
 const RESOURCE_PAGES = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../src/lib/site-pages.json'), 'utf8'));
 
@@ -83,14 +84,18 @@ const screensFallback = fallbackPage(
 );
 
 const downloadFallback = fallbackPage(
-  'Download Daily Spark for Android, Web, Windows and Linux',
+  'Download Daily Spark for Android, Web, Windows, Linux and macOS',
   `<p>Download the official Daily Spark v1.0.3 Android APK (${(APK_SIZE_BYTES / 1024 / 1024).toFixed(1)} MB). Core habit tracking works offline and does not require a Daily Spark account.</p>
         <p><a href="${BASE_PATH}${APK_FILENAME}" download style="color:#ec894c">Download the Android APK</a></p>
-        <p>For desktop, open the current <a href="${BASE_PATH}app" style="color:#ec894c">Web App</a>, or download the Windows and Linux packages below. Both desktop packages are ${DESKTOP_VERSION}; each includes a launcher and offline assets, then opens the full desktop workspace in your browser. They are not native desktop windows. No macOS package is published yet.</p>
+        <p>Standalone desktop apps ${DESKTOP_VERSION} open in their own windows and keep habits locally. No browser launcher or Python server is required.</p>
         <ul>
-          <li><a href="${BASE_PATH}${WINDOWS_ZIP_FILENAME}" download style="color:#ec894c">Download Windows portable ZIP (${DESKTOP_VERSION})</a></li>
-          <li><a href="${BASE_PATH}${LINUX_TAR_GZ_FILENAME}" download style="color:#ec894c">Download Linux portable archive (${DESKTOP_VERSION})</a></li>
+          <li><a href="${DESKTOP_RELEASE_URL}/${WINDOWS_EXE_FILENAME}" style="color:#ec894c">Download Windows .exe</a></li>
+          <li><a href="${DESKTOP_RELEASE_URL}/${LINUX_APPIMAGE_FILENAME}" style="color:#ec894c">Download Linux .AppImage</a></li>
+          <li><a href="${DESKTOP_RELEASE_URL}/Daily-Spark-${DESKTOP_VERSION}-linux-amd64.deb" style="color:#ec894c">Download Linux .deb</a></li>
+          <li><a href="${DESKTOP_RELEASE_URL}/Daily-Spark-${DESKTOP_VERSION}-macos-arm64.dmg" style="color:#ec894c">Download macOS Apple Silicon .dmg</a></li>
+          <li><a href="${DESKTOP_RELEASE_URL}/Daily-Spark-${DESKTOP_VERSION}-macos-x64.dmg" style="color:#ec894c">Download macOS Intel .dmg</a></li>
         </ul>
+        <p>Desktop builds are unsigned; macOS builds are not Apple-notarized. Export a Full Backup from the old browser launcher and import it in desktop Settings to move existing habits.</p>
         <p>To install the APK, open the downloaded file and approve installation for your browser when Android asks. Optional encrypted vault exports can be moved between devices.</p>`,
 );
 

@@ -25,6 +25,6 @@
   },
   {
     "question": "Which desktop packages are available?",
-    "answer": "The Download page offers Windows and Linux packages alongside the browser-based Web App. A macOS package is not currently available."
+    "answer": "The Download page offers standalone Windows .exe, Linux AppImage and .deb, and macOS .dmg apps for Apple Silicon and Intel Macs. They open in their own windows and work offline. Desktop builds are unsigned and Mac builds are not notarized. Android APK and the browser Web App remain available separately."
   }
 ]

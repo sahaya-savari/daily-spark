@@ -4,7 +4,7 @@
 
 # Daily Spark
 
-**A calm, offline-first streak and habit tracker for Android.**
+**A calm, offline-first habit tracker for Android, Windows, Linux, macOS and the web.**
 
 No login. No ads. No tracking. Just you and your progress.
 
@@ -18,7 +18,7 @@ No login. No ads. No tracking. Just you and your progress.
 ![Capacitor](https://img.shields.io/badge/Capacitor-119EFF?logo=capacitor&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-504%2F504%20Passing-brightgreen?style=flat&logo=vitest)
+[![Desktop builds](https://github.com/sahaya-savari/daily-spark/actions/workflows/desktop-release.yml/badge.svg)](https://github.com/sahaya-savari/daily-spark/actions/workflows/desktop-release.yml)
 
 [Download APK](https://github.com/sahaya-savari/daily-spark/releases) · [Web App (/app)](https://dailyspark.sahayasavari.dev/app) · [Website](https://dailyspark.sahayasavari.dev/) · [GitLab Releases](https://gitlab.com/sahaya-savari/daily-spark/-/releases) · [FAQ](./FAQ.md) · [Report an Issue](https://github.com/sahaya-savari/daily-spark/issues)
 
@@ -339,11 +339,12 @@ Daily Spark is available across mobile, browser, and desktop:
 
 | Platform | Channel | Description | Link |
 |---|---|---|---|
-| **Android (APK)** | Universal APK | Native Android app (Android 7.0+). No Google Play or accounts required. ~4.2 MB. | [Download APK](https://github.com/sahaya-savari/daily-spark/releases) |
+| **Android (APK)** | Universal APK | Native Android app (Android 7.0+). No Google Play or accounts required. ~5.2 MB. | [Download APK](https://github.com/sahaya-savari/daily-spark/releases) |
 | **Mobile PWA** | Web / PWA | Open in mobile Chrome/Safari and select "Add to Home screen" for an offline app experience. | [Open /app](https://dailyspark.sahayasavari.dev/app) |
 | **Web Browser (PC)** | Web App | Full workstation view with sidebar navigation rail, `Ctrl+K` command palette, and local-first persistence. | [Launch Web App](https://dailyspark.sahayasavari.dev/app) |
-| **Windows** | Standalone (.zip) | Portable package for Windows x64. Unzip once and launch with no installation required. | [Windows .zip](https://github.com/sahaya-savari/daily-spark/releases) |
-| **Linux** | Standalone (.tar.gz) | Portable desktop package with shell launcher for Debian, Ubuntu, Fedora, Arch, etc. | [Linux .tar.gz](https://github.com/sahaya-savari/daily-spark/releases) |
+| **Windows** | Standalone .exe | Installed desktop app for Windows 10/11 x64. | [Windows installer](https://github.com/sahaya-savari/daily-spark/releases/tag/desktop-v1.1.0) |
+| **Linux** | AppImage / .deb | Installed desktop app for x86_64 Linux. | [Linux downloads](https://github.com/sahaya-savari/daily-spark/releases/tag/desktop-v1.1.0) |
+| **macOS** | .dmg | Separate Apple Silicon and Intel desktop apps, macOS 11+. | [Mac downloads](https://github.com/sahaya-savari/daily-spark/releases/tag/desktop-v1.1.0) |
 | **F-Droid** | Catalog | Open-source catalog listing. | [Pending Review](https://gitlab.com/sahaya-savari/daily-spark) |
 
 ### Note on Web View vs Mobile View:
@@ -356,6 +357,20 @@ Daily Spark is available across mobile, browser, and desktop:
 
 
 ---
+
+## Standalone desktop apps
+
+[Download desktop v1.1.0](https://github.com/sahaya-savari/daily-spark/releases/tag/desktop-v1.1.0) · [GitLab mirror](https://gitlab.com/sahaya-savari/daily-spark/-/releases/desktop-v1.1.0)
+
+| Platform | Package |
+| --- | --- |
+| Windows 10/11 x64 | `.exe` installer with offline WebView2 setup |
+| Linux x86_64 | `.AppImage` and Debian/Ubuntu `.deb` |
+| macOS 11+ | Separate Apple Silicon and Intel `.dmg` builds |
+
+Desktop apps use Tauri, bundled local assets, their own app window and a focused desktop workspace. No browser launcher or Python server is involved. Export a Full Backup from an older browser launcher or web app, then import it in desktop Settings; desktop storage is separate. [Installation, checksums and limitations](docs/DESKTOP_RELEASE.md).
+
+Build with Node.js 22+, Rust stable and the [Tauri platform prerequisites](https://v2.tauri.app/start/prerequisites/): `npm ci`, then `npm run build:desktop`. Use `npm run dev:desktop` for development. Desktop builds are unsigned and macOS builds are not notarized. Desktop background reminders and Android home-screen widgets are not included.
 
 ## Technical Overview (For Developers)
 

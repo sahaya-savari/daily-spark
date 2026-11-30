@@ -16,8 +16,8 @@ export function PlatformDownloadGrid({ compact = false, className }: PlatformDow
   return (
     <div
       className={cn(
-        "grid gap-4 sm:gap-5",
-        compact ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" : "grid-cols-1 sm:grid-cols-2",
+        "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
+        compact ? "gap-3" : "gap-4 sm:gap-5",
         className
       )}
     >
@@ -95,79 +95,26 @@ export function PlatformDownloadGrid({ compact = false, className }: PlatformDow
         </div>
       </Link>
 
-      {/* 3. Windows Portable */}
-      <a href={SITE.desktop.windowsZip} download={SITE.desktop.windowsZipFilename} className={cardBase}>
-        <div>
-          <div className="flex items-center justify-between">
-            <span className="grid size-12 place-items-center rounded-xl border border-ember/25 bg-ember/10 text-ember transition-transform group-hover:scale-105">
-              <Monitor aria-hidden="true" className="size-6" />
-            </span>
-            <span className="rounded-full border border-ember/30 bg-ember/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-ember">
-              Windows · {SITE.desktop.version}
-            </span>
+      {[
+        { title: "Windows", icon: Monitor, detail: "Install Daily Spark in its own desktop window. Includes the offline WebView2 installer.", links: [["Download .exe · x64", SITE.desktop.windowsExe]] },
+        { title: "Linux", icon: Terminal, detail: "A standalone desktop app for x86_64 Linux. Choose AppImage or a Debian/Ubuntu package.", links: [["Download .AppImage", SITE.desktop.linuxAppImage], ["Download .deb", SITE.desktop.linuxDeb]] },
+        { title: "macOS", icon: Monitor, detail: "Drag Daily Spark into Applications. Choose the build that matches your Mac.", links: [["Apple Silicon · .dmg", SITE.desktop.macArm], ["Intel Mac · .dmg", SITE.desktop.macIntel]] },
+      ].map(({ title, icon: Icon, detail, links }) => (
+        <div key={title} className={cardBase}>
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="grid size-12 place-items-center rounded-xl border border-ember/25 bg-ember/10 text-ember"><Icon aria-hidden="true" className="size-6" /></span>
+              <span className="text-xs font-mono text-muted-foreground">{SITE.desktop.version}</span>
+            </div>
+            <h3 className="mt-4 font-display text-xl font-bold text-foreground">{title}</h3>
+            <p className="mt-2 text-sm leading-relaxed text-[#A0A6B4]">{detail}</p>
+            <p className="mt-4 text-xs text-[#A0A6B4]">Works offline · Local data · No account</p>
           </div>
-
-          <h3 className="mt-4 font-display text-[20px] font-bold text-foreground">
-            Windows
-          </h3>
-          <p className="mt-2 text-[14px] leading-relaxed text-[#A0A6B4] min-h-[42px]">
-            Portable desktop package that launches the full desktop workspace in your browser.
-          </p>
-
-          <ul className="mt-4 space-y-1.5 border-t border-white/5 pt-3 text-xs text-[#8A92A3]">
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="size-3.5 text-ember shrink-0" />
-              <span>Portable .ZIP · Includes offline assets</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="size-3.5 text-ember shrink-0" />
-              <span>Local storage in app folder</span>
-            </li>
-          </ul>
-        </div>
-
-        <div className="mt-5 flex items-center justify-between border-t border-white/5 pt-3.5 text-xs font-bold uppercase tracking-wider text-ember group-hover:text-[#FFA366]">
-          <span>Download Windows ZIP</span>
-          <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-        </div>
-      </a>
-
-      {/* 4. Linux Archive */}
-      <a href={SITE.desktop.linuxTarGz} download={SITE.desktop.linuxTarGzFilename} className={cardBase}>
-        <div>
-          <div className="flex items-center justify-between">
-            <span className="grid size-12 place-items-center rounded-xl border border-ember/25 bg-ember/10 text-ember transition-transform group-hover:scale-105">
-              <Terminal aria-hidden="true" className="size-6" />
-            </span>
-            <span className="rounded-full border border-ember/30 bg-ember/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-ember">
-              Linux · {SITE.desktop.version}
-            </span>
+          <div className="mt-5 space-y-2 border-t border-white/10 pt-4">
+            {links.map(([label, href]) => <a key={href} href={href} className="flex min-h-11 items-center justify-between gap-2 rounded-lg bg-ember/10 px-3 text-xs font-semibold text-ember transition-colors hover:bg-ember/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember">{label}<ArrowRight aria-hidden="true" className="size-4 shrink-0" /></a>)}
           </div>
-
-          <h3 className="mt-4 font-display text-[20px] font-bold text-foreground">
-            Linux
-          </h3>
-          <p className="mt-2 text-[14px] leading-relaxed text-[#A0A6B4] min-h-[42px]">
-            Portable package with a launcher that opens the full desktop workspace in your browser.
-          </p>
-
-          <ul className="mt-4 space-y-1.5 border-t border-white/5 pt-3 text-xs text-[#8A92A3]">
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="size-3.5 text-ember shrink-0" />
-              <span>Portable .TAR.GZ · Includes offline assets</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="size-3.5 text-ember shrink-0" />
-              <span>Includes daily-spark launcher</span>
-            </li>
-          </ul>
         </div>
-
-        <div className="mt-5 flex items-center justify-between border-t border-white/5 pt-3.5 text-xs font-bold uppercase tracking-wider text-ember group-hover:text-[#FFA366]">
-          <span>Download Linux archive</span>
-          <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-        </div>
-      </a>
+      ))}
     </div>
   );
 }

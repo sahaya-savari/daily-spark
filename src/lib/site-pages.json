@@ -27,7 +27,7 @@
     "sections": [
       {
         "title": "1. Choose where to use it",
-        "text": "Open the Web App in your browser, download the Android APK, or choose a Windows or Linux package from Download. The download page shows the available versions; macOS packages are not yet available."
+        "text": "Open the Web App in your browser, download the Android APK, or install a standalone Windows, Linux or macOS app from Download. Desktop packages open in their own windows. Choose Apple Silicon or Intel for your Mac. The download page lists the available versions, installation notes and signing status."
       },
       {
         "title": "2. Create a habit",

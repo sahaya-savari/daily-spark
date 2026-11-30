@@ -58,14 +58,14 @@ export const SITE = {
     size: "5.2 MB",
   },
   desktop: {
-    version: "v1.0.3",
-    windowsZip: `${basePath}Daily-Spark-v1.0.3-windows.zip`,
-    windowsExe: `${basePath}Daily-Spark-v1.0.3-windows.exe`,
-    linuxTarGz: `${basePath}Daily-Spark-v1.0.3-linux.tar.gz`,
-    windowsZipFilename: "Daily-Spark-v1.0.3-windows.zip",
-    linuxTarGzFilename: "Daily-Spark-v1.0.3-linux.tar.gz",
-    githubWindowsUrl: "https://github.com/sahaya-savari/daily-spark/releases/download/v1.0.3/Daily-Spark-v1.0.3-windows.zip",
-    githubLinuxUrl: "https://github.com/sahaya-savari/daily-spark/releases/download/v1.0.3/Daily-Spark-v1.0.3-linux.tar.gz",
+    version: "v1.1.0",
+    releaseUrl: "https://github.com/sahaya-savari/daily-spark/releases/tag/desktop-v1.1.0",
+    gitlabReleaseUrl: "https://gitlab.com/sahaya-savari/daily-spark/-/releases/desktop-v1.1.0",
+    windowsExe: "https://github.com/sahaya-savari/daily-spark/releases/download/desktop-v1.1.0/Daily-Spark-v1.1.0-windows-x64-setup.exe",
+    linuxAppImage: "https://github.com/sahaya-savari/daily-spark/releases/download/desktop-v1.1.0/Daily-Spark-v1.1.0-linux-x86_64.AppImage",
+    linuxDeb: "https://github.com/sahaya-savari/daily-spark/releases/download/desktop-v1.1.0/Daily-Spark-v1.1.0-linux-amd64.deb",
+    macArm: "https://github.com/sahaya-savari/daily-spark/releases/download/desktop-v1.1.0/Daily-Spark-v1.1.0-macos-arm64.dmg",
+    macIntel: "https://github.com/sahaya-savari/daily-spark/releases/download/desktop-v1.1.0/Daily-Spark-v1.1.0-macos-x64.dmg",
   },
   // The website's own unreleased version. Mirrors "version" in package.json;
   // do not surface it next to the APK download. The download UI must use
