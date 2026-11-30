@@ -1,0 +1,6 @@
+{
+  "buildNumber": 100004,
+  "status": "candidate",
+  "minimumResetBuild": 100004,
+  "releaseTagPrefix": "v"
+}

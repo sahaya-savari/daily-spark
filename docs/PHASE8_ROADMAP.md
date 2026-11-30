@@ -1,3 +1,5 @@
+> Historical document: release/version and completion statements below may be outdated. See [current release procedure]( RELEASE_RESET.md ) and the local WORK_PAUSED_STATUS.md for verified current status.
+
 # Daily Spark — Phase 8 Roadmap & Action Plan
 
 **Date Target**: Phase 8 Finalized & Released  

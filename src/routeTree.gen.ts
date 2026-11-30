@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AppRouteImport } from './routes/app'
+import { Route as BackupCreatorRouteImport } from './routes/backup-creator'
 import { Route as BackupRestoreRouteImport } from './routes/backup-restore'
 import { Route as DesignSystemRouteImport } from './routes/design-system'
 import { Route as DesignsystemsRouteImport } from './routes/designsystems'
@@ -41,6 +42,11 @@ const AboutRoute = AboutRouteImport.update({
 const AppRoute = AppRouteImport.update({
   id: '/app',
   path: '/app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BackupCreatorRoute = BackupCreatorRouteImport.update({
+  id: '/backup-creator',
+  path: '/backup-creator',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BackupRestoreRoute = BackupRestoreRouteImport.update({
@@ -123,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/app': typeof AppRoute
+  '/backup-creator': typeof BackupCreatorRoute
   '/backup-restore': typeof BackupRestoreRoute
   '/design-system': typeof DesignSystemRoute
   '/designsystems': typeof DesignsystemsRoute
@@ -143,6 +150,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/app': typeof AppRoute
+  '/backup-creator': typeof BackupCreatorRoute
   '/backup-restore': typeof BackupRestoreRoute
   '/design-system': typeof DesignSystemRoute
   '/designsystems': typeof DesignsystemsRoute
@@ -164,6 +172,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/app': typeof AppRoute
+  '/backup-creator': typeof BackupCreatorRoute
   '/backup-restore': typeof BackupRestoreRoute
   '/design-system': typeof DesignSystemRoute
   '/designsystems': typeof DesignsystemsRoute
@@ -186,6 +195,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/app'
+    | '/backup-creator'
     | '/backup-restore'
     | '/design-system'
     | '/designsystems'
@@ -206,6 +216,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/app'
+    | '/backup-creator'
     | '/backup-restore'
     | '/design-system'
     | '/designsystems'
@@ -226,6 +237,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/app'
+    | '/backup-creator'
     | '/backup-restore'
     | '/design-system'
     | '/designsystems'
@@ -247,6 +259,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   AppRoute: typeof AppRoute
+  BackupCreatorRoute: typeof BackupCreatorRoute
   BackupRestoreRoute: typeof BackupRestoreRoute
   DesignSystemRoute: typeof DesignSystemRoute
   DesignsystemsRoute: typeof DesignsystemsRoute
@@ -285,6 +298,13 @@ declare module '@tanstack/react-router' {
       path: '/app'
       fullPath: '/app'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/backup-creator': {
+      id: '/backup-creator'
+      path: '/backup-creator'
+      fullPath: '/backup-creator'
+      preLoaderRoute: typeof BackupCreatorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/backup-restore': {
@@ -399,6 +419,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AppRoute: AppRoute,
+  BackupCreatorRoute: BackupCreatorRoute,
   BackupRestoreRoute: BackupRestoreRoute,
   DesignSystemRoute: DesignSystemRoute,
   DesignsystemsRoute: DesignsystemsRoute,

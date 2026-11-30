@@ -1,14 +1,14 @@
 {
   "name": "daily-spark",
   "private": true,
-  "version": "1.0.3",
+  "version": "1.0.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build && node scripts/postbuild.js",
     "build:desktop": "node scripts/build-desktop.js",
     "build:dev": "vite build --mode development",
-    "sync-version": "node scripts/sync-version.js",
+    "sync-version": "node scripts/sync-release.mjs",
     "cap:sync": "cap sync android && node scripts/clean-android-assets.js",
     "build:android": "npm run sync-version && vite build --mode capacitor && cap sync android && node scripts/clean-android-assets.js",
     "lint": "eslint .",
@@ -16,8 +16,9 @@
     "preview": "vite preview",
     "test": "vitest run --root .",
     "test:watch": "vitest --root .",
-    "build:desktop:frontend": "node scripts/build-desktop-frontend.js",
-    "dev:desktop": "tauri dev"
+    "build:desktop:frontend": "npm run sync-version && node scripts/build-desktop-frontend.js",
+    "dev:desktop": "tauri dev",
+    "prepare:release": "node scripts/prepare-release.mjs"
   },
   "dependencies": {
     "@capacitor/android": "8.6.3",

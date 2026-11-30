@@ -886,3 +886,12 @@
   transition-duration: 0.001ms !important;
   scroll-behavior: auto !important;
 }
+
+/* Adaptive navigation: auto mode is compact on tablets; the toggle remains available. */
+.desktop-rail .nav-copy { min-width: 0; }
+.desktop-rail[data-rail-state="collapsed"] .nav-copy { display: none; }
+.desktop-rail[data-rail-state="collapsed"] nav button { justify-content: center; padding-inline: 0; }
+@media (min-width: 768px) and (max-width: 1023px) {
+  .desktop-rail[data-rail-state="auto"] .nav-copy { display: none; }
+  .desktop-rail[data-rail-state="auto"] nav button { justify-content: center; padding-inline: 0; }
+}

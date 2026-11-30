@@ -1,3 +1,5 @@
+> Historical document: release/version and completion statements below may be outdated. See [current release procedure]( RELEASE_RESET.md ) and the local WORK_PAUSED_STATUS.md for verified current status.
+
 # 📱 Daily Spark - Complete Installation & Distribution Guide
 
 Daily Spark is a calm, 100% offline-first habit tracker available across **Android (APK, Obtainium, F-Droid)** and **Desktop (Windows, Linux, macOS PWA)**.

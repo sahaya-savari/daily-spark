@@ -1,8 +1,9 @@
+if (process.env.PUBLISH_STABLE_RELEASE !== "true") throw new Error("Publishing is disabled. Explicit stable-release authorization is required.");
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 
-const { version } = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8"));
-const tag = process.env.DESKTOP_RELEASE_TAG ?? `desktop-v${version}`;
+const { version } = JSON.parse(readFileSync("package.json", "utf8"));
+const tag = process.env.DESKTOP_RELEASE_TAG ?? `v${version}`;
 if (tag !== `desktop-v${version}`) throw new Error("Release tag does not match desktop version");
 const api = `${process.env.CI_API_V4_URL}/projects/${process.env.CI_PROJECT_ID}`;
 const headers = { "JOB-TOKEN": process.env.CI_JOB_TOKEN };
@@ -15,8 +16,9 @@ async function checkedFetch(url, options) {
 const github = "https://api.github.com/repos/sahaya-savari/daily-spark";
 const release = await (await checkedFetch(`${github}/releases/tags/${tag}`)).json();
 if (release.draft || release.prerelease) throw new Error("Only published stable releases can be mirrored");
-const expected = ["windows-x64-setup.exe", "linux-x86_64.AppImage", "linux-amd64.deb", "macos-arm64.dmg", "macos-x64.dmg"]
+const expected = ["windows-x64-setup.exe", "windows-x64-offline-setup.exe", "linux-x86_64.AppImage", "linux-amd64.deb", "macos-arm64.dmg", "macos-x64.dmg"]
   .map((suffix) => `Daily-Spark-v${version}-${suffix}`);
+expected.push(`Daily-Spark-v${version}.apk`);
 const existing = await fetch(`${api}/releases/${tag}`, { headers });
 if (existing.ok) {
   const current = await existing.json();
@@ -28,7 +30,7 @@ if (existing.ok) {
   throw new Error(`Cannot inspect GitLab release: ${existing.status}`);
 }
 const checksums = new Map();
-const checksumAssets = release.assets.filter((asset) => /^SHA256SUMS-[a-z0-9-]+\.txt$/.test(asset.name));
+const checksumAssets = release.assets.filter((asset) => /^SHA256SUMS(?:-[a-z0-9-]+)?\.txt$/.test(asset.name));
 for (const asset of checksumAssets) {
   const text = await (await checkedFetch(asset.browser_download_url)).text();
   for (const line of text.trim().split("\n")) {
@@ -45,14 +47,14 @@ for (const filename of [...expected, ...checksumAssets.map((asset) => asset.name
   if (expected.includes(filename) && createHash("sha256").update(bytes).digest("hex") !== checksums.get(filename)) {
     throw new Error(`Checksum mismatch: ${filename}`);
   }
-  const url = `${api}/packages/generic/daily-spark-desktop/${version}/${filename}`;
+  const url = `${api}/packages/generic/daily-spark/${version}/${filename}`;
   await checkedFetch(url, { method: "PUT", headers, body: bytes });
   links.push({ name: filename, url, link_type: "package" });
   console.log(`Mirrored and verified ${filename} (${bytes.length} bytes)`);
 }
 const tagRef = await (await checkedFetch(`${github}/git/ref/tags/${tag}`)).json();
 const body = {
-  name: `Daily Spark desktop v${version}`,
+  name: `Daily Spark v${version}`,
   description: readFileSync("docs/DESKTOP_RELEASE.md", "utf8"),
   ...(existing.ok ? {} : { tag_name: tag, ref: tagRef.object.sha, assets: { links } }),
 };

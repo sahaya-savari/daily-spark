@@ -1,4 +1,4 @@
-import { APP_VERSION } from "./appVersion";
+import { APP_VERSION, APP_BUILD_NUMBER } from "./appVersion";
 import { Capacitor } from "@capacitor/core";
 import { SITE } from "@/lib/site";
 
@@ -13,6 +13,7 @@ export interface AvailableUpdate {
   url: string;
   notes?: string;
   downloadUrl?: string;
+  buildNumber?: number;
 }
 
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000; // 24 hours
@@ -53,10 +54,10 @@ export function getInstalledAppVersion(): string {
   return APP_VERSION;
 }
 
-export function dismissAppUpdate(version: string): void {
+export function dismissAppUpdate(version: string, buildNumber?: number): void {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(UPDATE_STORAGE_KEYS.dismissedVersion, version);
+    localStorage.setItem(UPDATE_STORAGE_KEYS.dismissedVersion, buildNumber === undefined ? version : `${version}@${buildNumber}`);
   } catch {
     /* ignore storage quota errors */
   }
@@ -68,7 +69,7 @@ function readCachedRelease(): AvailableUpdate | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<AvailableUpdate>;
     if (typeof parsed.version === "string" && typeof parsed.url === "string") {
-      return { version: parsed.version, url: parsed.url, ...(typeof parsed.notes === "string" ? { notes: parsed.notes } : {}), ...(typeof parsed.downloadUrl === "string" ? { downloadUrl: parsed.downloadUrl } : {}) };
+      return { version: parsed.version, url: parsed.url, ...(Number.isSafeInteger(parsed.buildNumber) ? { buildNumber: parsed.buildNumber } : {}), ...(typeof parsed.notes === "string" ? { notes: parsed.notes } : {}), ...(typeof parsed.downloadUrl === "string" ? { downloadUrl: parsed.downloadUrl } : {}) };
     }
   } catch {
     /* ignore */
@@ -80,12 +81,15 @@ function toAvailableIfNewer(
   release: AvailableUpdate | null,
   currentVersion: string,
   force = false,
+  currentBuildNumber = APP_BUILD_NUMBER,
 ): AvailableUpdate | null {
   if (!release) return null;
-  if (compareSemver(release.version, currentVersion) <= 0) return null;
+  if (release.buildNumber !== undefined) {
+    if (release.buildNumber <= currentBuildNumber) return null;
+  } else if (currentBuildNumber >= 100004 || compareSemver(release.version, currentVersion) <= 0) return null;
   try {
     const dismissed = localStorage.getItem(UPDATE_STORAGE_KEYS.dismissedVersion);
-    if (!force && dismissed === release.version) return null;
+    if (!force && dismissed === (release.buildNumber === undefined ? release.version : `${release.version}@${release.buildNumber}`)) return null;
   } catch {
     /* ignore */
   }
@@ -98,11 +102,13 @@ function toAvailableIfNewer(
  */
 export async function checkForNativeOrDesktopUpdate(options?: {
   currentVersion?: string;
+  currentBuildNumber?: number;
   force?: boolean;
   now?: number;
 }): Promise<AvailableUpdate | null> {
   if (typeof window === "undefined") return null;
   const currentVersion = options?.currentVersion ?? getInstalledAppVersion();
+  const currentBuildNumber = options?.currentBuildNumber ?? APP_BUILD_NUMBER;
   const now = options?.now ?? Date.now();
 
   if (!options?.force) {
@@ -111,7 +117,7 @@ export async function checkForNativeOrDesktopUpdate(options?: {
       if (lastCheckRaw !== null) {
         const lastCheck = Number.parseInt(lastCheckRaw, 10);
         if (Number.isFinite(lastCheck) && now - lastCheck < CHECK_INTERVAL_MS) {
-          return toAvailableIfNewer(readCachedRelease(), currentVersion);
+          return toAvailableIfNewer(readCachedRelease(), currentVersion, options?.force, currentBuildNumber);
         }
       }
     } catch {
@@ -120,7 +126,7 @@ export async function checkForNativeOrDesktopUpdate(options?: {
   }
 
   if (typeof navigator !== "undefined" && navigator.onLine === false) {
-    return toAvailableIfNewer(readCachedRelease(), currentVersion);
+    return toAvailableIfNewer(readCachedRelease(), currentVersion, options?.force, currentBuildNumber);
   }
 
   const controller = new AbortController();
@@ -128,7 +134,7 @@ export async function checkForNativeOrDesktopUpdate(options?: {
 
   try {
     const desktop = isTauriDesktop();
-    const response = await fetch(desktop ? GITHUB_LATEST_RELEASE_API.replace("/latest", "?per_page=30") : GITHUB_LATEST_RELEASE_API, {
+    const response = await fetch(GITHUB_LATEST_RELEASE_API, {
       headers: { Accept: "application/vnd.github+json" },
       signal: controller.signal,
     });
@@ -143,10 +149,7 @@ export async function checkForNativeOrDesktopUpdate(options?: {
       assets?: { name: string; browser_download_url: string }[];
     };
     const payload = await response.json();
-    const data: Release | undefined = desktop
-      ? (Array.isArray(payload) ? payload : []).find((item: Release) =>
-          !item.draft && !item.prerelease && typeof item.tag_name === "string" && item.tag_name.startsWith("desktop-v"))
-      : payload;
+    const data: Release | undefined = payload;
     if (!data) return null;
     if (data.draft === true || data.prerelease === true) return null;
     if (typeof data.tag_name !== "string") return null;
@@ -160,13 +163,15 @@ export async function checkForNativeOrDesktopUpdate(options?: {
     };
 
     if (typeof data.body === "string" && data.body.trim()) release.notes = data.body.slice(0, 12000);
+    const buildMatch = typeof data.body === "string" ? data.body.match(/<!--\s*daily-spark-build:\s*(\d+)\s*-->/) : null;
+    if (buildMatch && Number.isSafeInteger(Number(buildMatch[1])) && Number(buildMatch[1]) > 0) release.buildNumber = Number(buildMatch[1]);
     const platform = Capacitor.getPlatform();
     const agent = navigator.userAgent;
     let pattern = platform === "android" ? /(?:universal.*\.apk$|Daily-Spark.*\.apk$)/i : /Windows/i.test(agent) ? /windows.*\.(?:zip|msi|exe)$/i : /Mac/i.test(agent) ? /\.(?:dmg|app\.tar\.gz)$/i : /linux.*\.(?:tar\.gz|deb|AppImage)$/i;
     if (desktop) {
       const { invoke } = await import("@tauri-apps/api/core");
       const [os, arch] = await invoke<[string, string]>("desktop_platform");
-      pattern = os === "windows" ? /windows-x64-setup\.exe$/i : os === "macos"
+      pattern = os === "windows" ? /windows-x64-(?:standard-)?setup\.exe$/i : os === "macos"
         ? (arch === "aarch64" ? /macos-arm64\.dmg$/i : /macos-x64\.dmg$/i)
         : /linux-x86_64\.AppImage$/i;
     }
@@ -180,9 +185,9 @@ export async function checkForNativeOrDesktopUpdate(options?: {
       /* ignore */
     }
 
-    return toAvailableIfNewer(release, currentVersion, options?.force);
+    return toAvailableIfNewer(release, currentVersion, options?.force, currentBuildNumber);
   } catch {
-    return toAvailableIfNewer(readCachedRelease(), currentVersion);
+    return toAvailableIfNewer(readCachedRelease(), currentVersion, options?.force, currentBuildNumber);
   } finally {
     window.clearTimeout(timeoutId);
   }

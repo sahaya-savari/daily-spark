@@ -26,7 +26,7 @@ export function MobileBottomNav({
     <nav
       aria-label="Mobile navigation"
       className={cn(
-        !embedded && "lg:hidden",
+        !embedded && "md:hidden",
         "z-30 flex items-center justify-between rounded-2xl border border-border/60 bg-surface px-1 sm:px-3 shadow-sm",
         embedded
           ? "absolute inset-x-3.5 bottom-3.5 h-[64px]"

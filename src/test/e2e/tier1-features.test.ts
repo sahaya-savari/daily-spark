@@ -1221,8 +1221,8 @@ describe("Tier 1: Feature Inventory Requirements Verification", () => {
     it("supplies WebView2 without needing an installation-time download", () => {
       expect(config.bundle.windows.webviewInstallMode.type).toBe("offlineInstaller");
     });
-    it("keeps desktop windows wide enough for persistent navigation", () => {
-      expect(config.app.windows[0].minWidth).toBeGreaterThanOrEqual(1024);
+    it("supports compact navigation in smaller desktop windows", () => {
+      expect(config.app.windows[0].minWidth).toBeGreaterThanOrEqual(800);
     });
     it("has a restrictive production content policy", () => {
       expect(config.app.security.csp).toContain("object-src 'none'");

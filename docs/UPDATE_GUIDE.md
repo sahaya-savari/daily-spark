@@ -1,3 +1,5 @@
+> Historical document: release/version and completion statements below may be outdated. See [current release procedure]( RELEASE_RESET.md ) and the local WORK_PAUSED_STATUS.md for verified current status.
+
 # 🔄 Daily Spark - Update & Release Guide
 
 ## For Users: How to Update

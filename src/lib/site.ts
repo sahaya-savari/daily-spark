@@ -1,14 +1,9 @@
-/**
- * Public product links and version truth.
- *
- * Three version-bearing surfaces exist; keep them distinct:
- * - `package.json` -> the website's own version, bumped for site builds.
- * - `SITE.webVersion` -> mirrors `package.json`. It is the *unreleased*
- *   development version and is never used to describe the downloadable app.
- * - `SITE.apk.*` -> the latest *published* GitHub release. Every user-facing
- *   download label (version, filename, size, URL) must come from here so the
- *   site can never advertise a build that does not exist.
- */
+import published from "./publishedRelease.json";
+import { version as productVersion } from "../../package.json";
+
+// Candidate version and actually published binaries are deliberately separate until authorized promotion.
+const assets = published.assets;
+const downloadUrl = (asset: {tag:string;filename:string}) => `https://github.com/sahaya-savari/daily-spark/releases/download/${asset.tag}/${asset.filename}`;
 
 const origin = typeof window !== "undefined"
   ? window.location.origin
@@ -46,31 +41,27 @@ export const SITE = {
     url: "https://apt.izzysoft.de/fdroid/index/apk/com.santhosh.dailyspark2",
   },
   apk: {
-    // Latest *published* release, verified against the GitHub Releases API.
-    // Keep this version, filename, and size aligned with the published asset.
-    version: "v1.0.3",
-    // Download the verified release asset from this site's own origin.
-    url: `${basePath}Daily-Spark-v1.0.3.apk`,
-    githubReleaseUrl: "https://github.com/sahaya-savari/daily-spark/releases/download/v1.0.3/Daily-Spark-v1.0.3.apk",
-    filename: "Daily-Spark-v1.0.3.apk",
-    // Exact release asset size: 5,462,241 bytes (about 5.2 MiB).
-    sizeBytes: 5462241,
-    size: "5.2 MB",
+    version: "v" + assets.android.version,
+    url: basePath + assets.android.filename,
+    githubReleaseUrl: downloadUrl(assets.android),
+    filename: assets.android.filename,
+    sizeBytes: assets.android.sizeBytes,
+    size: (assets.android.sizeBytes / 1024 / 1024).toFixed(1) + " MB",
   },
   desktop: {
-    version: "v1.1.0",
-    releaseUrl: "https://github.com/sahaya-savari/daily-spark/releases/tag/desktop-v1.1.0",
-    gitlabReleaseUrl: "https://gitlab.com/sahaya-savari/daily-spark/-/releases/desktop-v1.1.0",
-    windowsExe: "https://github.com/sahaya-savari/daily-spark/releases/download/desktop-v1.1.0/Daily-Spark-v1.1.0-windows-x64-setup.exe",
-    linuxAppImage: "https://github.com/sahaya-savari/daily-spark/releases/download/desktop-v1.1.0/Daily-Spark-v1.1.0-linux-x86_64.AppImage",
-    linuxDeb: "https://github.com/sahaya-savari/daily-spark/releases/download/desktop-v1.1.0/Daily-Spark-v1.1.0-linux-amd64.deb",
-    macArm: "https://github.com/sahaya-savari/daily-spark/releases/download/desktop-v1.1.0/Daily-Spark-v1.1.0-macos-arm64.dmg",
-    macIntel: "https://github.com/sahaya-savari/daily-spark/releases/download/desktop-v1.1.0/Daily-Spark-v1.1.0-macos-x64.dmg",
+    version: "v" + assets.windows.version,
+    releaseUrl: "https://github.com/sahaya-savari/daily-spark/releases/tag/" + assets.windows.tag,
+    gitlabReleaseUrl: "https://gitlab.com/sahaya-savari/daily-spark/-/releases/" + assets.windows.tag,
+    windowsExe: downloadUrl(assets.windows),
+    linuxAppImage: downloadUrl(assets.linux),
+    linuxDeb: downloadUrl(assets.linuxDeb),
+    macArm: downloadUrl(assets.macArm),
+    macIntel: downloadUrl(assets.macIntel),
   },
   // The website's own unreleased version. Mirrors "version" in package.json;
   // do not surface it next to the APK download. The download UI must use
   // SITE.apk.version instead.
-  webVersion: "1.0.3",
+  webVersion: productVersion,
   // Social preview card, 1200x630 PNG. Source document lives at
   // og/og-card.html (outside public/ so it is never served); re-render it to
   // public/og-image.png after editing.

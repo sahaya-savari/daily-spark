@@ -30,7 +30,7 @@ describe("Empirical Challenger M1-2: Stress & Boundary Verification", () => {
       expect(nav?.className).toContain("bottom-[calc(0.75rem+env(safe-area-inset-bottom,0px))]");
       expect(nav?.className).toContain("w-[calc(100%-1rem)]");
       expect(nav?.className).toContain("max-w-lg");
-      expect(nav?.className).toContain("lg:hidden");
+      expect(nav?.className).toContain("md:hidden");
 
       const buttons = screen.getAllByRole("button");
       expect(buttons).toHaveLength(5);
@@ -46,32 +46,32 @@ describe("Empirical Challenger M1-2: Stress & Boundary Verification", () => {
       // Root container responsive padding
       const rootDiv = container.firstElementChild as HTMLElement;
       expect(rootDiv.className).toContain("pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]");
-      expect(rootDiv.className).toContain("lg:pb-0");
-      expect(rootDiv.className).toContain("lg:flex-row");
+      expect(rootDiv.className).toContain("md:pb-0");
+      expect(rootDiv.className).toContain("md:flex-row");
 
       // Desktop navigation rail (<aside>): hidden on <1024px (320px, 390px, 768px, 1023px), flex on >=1024px (1024px, 1280px)
       const desktopRail = container.querySelector("aside");
       expect(desktopRail).not.toBeNull();
       expect(desktopRail?.className).toContain("hidden");
-      expect(desktopRail?.className).toContain("lg:flex");
+      expect(desktopRail?.className).toContain("md:flex");
       expect(desktopRail?.className).toContain("w-56");
       expect(desktopRail?.className).toContain("sticky");
 
       // Mobile header: visible on <1024px, hidden on >=1024px
       const mobileHeader = container.querySelector("header");
       expect(mobileHeader).not.toBeNull();
-      expect(mobileHeader?.className).toContain("lg:hidden");
+      expect(mobileHeader?.className).toContain("md:hidden");
 
       // Mobile bottom nav: visible on <1024px, hidden on >=1024px
       const mobileNav = container.querySelector("nav[aria-label='Mobile navigation']");
       expect(mobileNav).not.toBeNull();
-      expect(mobileNav?.className).toContain("lg:hidden");
+      expect(mobileNav?.className).toContain("md:hidden");
 
       // Main container responsive max-width and padding
       const main = container.querySelector("main");
       expect(main).not.toBeNull();
       expect(main?.className).toContain("max-w-lg");
-      expect(main?.className).toContain("lg:max-w-[1320px]");
+      expect(main?.className).toContain("md:max-w-[1320px]");
       expect(main?.className).toContain("lg:px-8");
     });
 
@@ -87,7 +87,7 @@ describe("Empirical Challenger M1-2: Stress & Boundary Verification", () => {
       expect(mobileNav).not.toBeNull();
       expect(mobileNav?.className).toContain("absolute");
       expect(mobileNav?.className).toContain("bottom-3");
-      expect(mobileNav?.className).not.toContain("lg:hidden");
+      expect(mobileNav?.className).not.toContain("md:hidden");
     });
   });
 

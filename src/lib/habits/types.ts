@@ -159,6 +159,7 @@ export interface HabitSettings {
   solarCircadianGlide?: boolean | undefined;
   rolloverHour?: number | undefined;
   todayShowNextUp?: boolean | undefined;
+  todayLayoutVersion?: number | undefined;
   todayShowWeeklyRhythm?: boolean | undefined;
   todayCompletedDisplay?: "show" | "last" | "hide";
   todayShowRoutines?: boolean | undefined;
@@ -174,8 +175,11 @@ export const DEFAULT_SETTINGS: HabitSettings = {
   themeMode: "classic",
   solarCircadianGlide: true,
   rolloverHour: 0,
-  todayShowNextUp: true,
-  todayShowWeeklyRhythm: true,
+  todayLayoutVersion: 1,
+  todayShowNextUp: false,
+  todayShowWeeklyRhythm: false,
+  todayCompletedDisplay: "last",
+  todayPlannerEnabled: false,
   todayShowRoutines: true,
 };
 

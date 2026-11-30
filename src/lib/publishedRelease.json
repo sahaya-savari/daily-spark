@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "status": "published",
+  "assets": {
+    "android": { "version": "1.0.3", "tag": "v1.0.3", "filename": "Daily-Spark-v1.0.3.apk", "sizeBytes": 5462241 },
+    "windows": { "version": "1.1.0", "tag": "desktop-v1.1.0", "filename": "Daily-Spark-v1.1.0-windows-x64-setup.exe", "sizeBytes": 300932426 },
+    "linux": { "version": "1.1.0", "tag": "desktop-v1.1.0", "filename": "Daily-Spark-v1.1.0-linux-x86_64.AppImage", "sizeBytes": 83433976 },
+    "linuxDeb": { "version": "1.1.0", "tag": "desktop-v1.1.0", "filename": "Daily-Spark-v1.1.0-linux-amd64.deb", "sizeBytes": 5352298 },
+    "macArm": { "version": "1.1.0", "tag": "desktop-v1.1.0", "filename": "Daily-Spark-v1.1.0-macos-arm64.dmg", "sizeBytes": 6921384 },
+    "macIntel": { "version": "1.1.0", "tag": "desktop-v1.1.0", "filename": "Daily-Spark-v1.1.0-macos-x64.dmg", "sizeBytes": 7008666 }
+  }
+}

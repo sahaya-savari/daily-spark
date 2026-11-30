@@ -101,7 +101,7 @@ export function UpdateToast() {
 
   const handleDismiss = () => {
     if (availableUpdate) {
-      dismissAppUpdate(availableUpdate.version);
+      dismissAppUpdate(availableUpdate.version, availableUpdate.buildNumber);
     }
     setShowToast(false);
   };

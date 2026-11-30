@@ -1,3 +1,5 @@
+> Historical document: release/version and completion statements below may be outdated. See [current release procedure]( docs/RELEASE_RESET.md ) and the local WORK_PAUSED_STATUS.md for verified current status.
+
 # Project: Daily Spark Master Redesign (Phases 3-9)
 
 ## Architecture

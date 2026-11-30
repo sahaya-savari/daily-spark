@@ -40,7 +40,7 @@ describe("updateCheck", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const update = await checkForNativeOrDesktopUpdate({
-      currentVersion: "v1.0.1",
+      currentBuildNumber: 0, currentVersion: "v1.0.1",
       now: 1000,
     });
 
@@ -61,7 +61,7 @@ describe("updateCheck", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     const first = await checkForNativeOrDesktopUpdate({
-      currentVersion: "v1.0.2",
+      currentBuildNumber: 0, currentVersion: "v1.0.2",
       now: 1_000_000,
     });
     expect(first?.version).toBe("v2.0.0");
@@ -69,7 +69,7 @@ describe("updateCheck", () => {
 
     // Second check within 24h uses cache without fetching
     const second = await checkForNativeOrDesktopUpdate({
-      currentVersion: "v1.0.2",
+      currentBuildNumber: 0, currentVersion: "v1.0.2",
       now: 1_000_000 + 60_000,
     });
     expect(second?.version).toBe("v2.0.0");
@@ -79,7 +79,7 @@ describe("updateCheck", () => {
     dismissAppUpdate("v2.0.0");
     expect(localStorage.getItem(UPDATE_STORAGE_KEYS.dismissedVersion)).toBe("v2.0.0");
     const afterDismiss = await checkForNativeOrDesktopUpdate({
-      currentVersion: "v1.0.2",
+      currentBuildNumber: 0, currentVersion: "v1.0.2",
       now: 1_000_000 + 120_000,
     });
     expect(afterDismiss).toBeNull();
@@ -88,7 +88,7 @@ describe("updateCheck", () => {
   it("fails silently when offline or fetch rejects", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network error")));
     const update = await checkForNativeOrDesktopUpdate({
-      currentVersion: "v1.0.1",
+      currentBuildNumber: 0, currentVersion: "v1.0.1",
       force: true,
     });
     expect(update).toBeNull();
@@ -101,7 +101,7 @@ describe("updateCheck", () => {
         { name: "Daily-Spark-v9.0.0-windows.zip", browser_download_url: "https://github.com/sahaya-savari/daily-spark/releases/download/v9.0.0/windows.zip" },
       ],
     }) }));
-    const update = await checkForNativeOrDesktopUpdate({ currentVersion: "1.0.0", force: true });
+    const update = await checkForNativeOrDesktopUpdate({ currentBuildNumber: 0, currentVersion: "1.0.0", force: true });
     expect(update?.version).toBe("v9.0.0");
     expect(update?.notes).toContain("Bug fixes");
     expect(update?.downloadUrl).toMatch(/^https:\/\/github.com\/sahaya-savari\/daily-spark\/releases\/download\//);
@@ -111,21 +111,28 @@ describe("updateCheck", () => {
     expect(getInstalledAppVersion()).toBe(APP_VERSION);
   });
 
-  it("keeps desktop updates on their own channel and chooses the matching Mac architecture", async () => {
+  it("uses the unified channel and chooses the matching Mac architecture", async () => {
     Object.defineProperty(window, "__TAURI_INTERNALS__", { value: {}, configurable: true });
-    const assetBase = "https://github.com/sahaya-savari/daily-spark/releases/download/desktop-v2.0.0/";
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => [
-      { tag_name: "v9.0.0", assets: [] },
-      { tag_name: "desktop-v2.0.0", assets: [
-        { name: "Daily-Spark-v2.0.0-macos-x64.dmg", browser_download_url: `${assetBase}intel.dmg` },
-        { name: "Daily-Spark-v2.0.0-macos-arm64.dmg", browser_download_url: `${assetBase}arm.dmg` },
-      ] },
-    ] });
+    const assetBase = "https://github.com/sahaya-savari/daily-spark/releases/download/v1.0.1/";
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({
+      tag_name: "v1.0.1", body: "<!-- daily-spark-build: 100005 -->", assets: [
+        { name: "Daily-Spark-v1.0.1-macos-x64.dmg", browser_download_url: assetBase + "intel.dmg" },
+        { name: "Daily-Spark-v1.0.1-macos-arm64.dmg", browser_download_url: assetBase + "arm.dmg" },
+      ],
+    }) });
     vi.stubGlobal("fetch", fetchMock);
-    const update = await checkForNativeOrDesktopUpdate({ currentVersion: "1.1.0", force: true });
-    expect(fetchMock.mock.calls[0][0]).toContain("releases?per_page=30");
-    expect(update?.version).toBe("v2.0.0");
-    expect(update?.downloadUrl).toBe(`${assetBase}arm.dmg`);
+    const update = await checkForNativeOrDesktopUpdate({ currentVersion: "1.1.0", currentBuildNumber: 100004, force: true });
+    expect(fetchMock.mock.calls[0][0]).toContain("releases/latest");
+    expect(update?.version).toBe("v1.0.1");
+    expect(update?.buildNumber).toBe(100005);
+    expect(update?.downloadUrl).toBe(assetBase + "arm.dmg");
   });
-
+  it("does not offer older legacy binaries after the public version reset", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ok:true,json:async()=>({tag_name:"v1.1.0"})}));
+    expect(await checkForNativeOrDesktopUpdate({force:true})).toBeNull();
+  });
+  it("does not offer a semantically higher version with an older internal build", async () => {
+    vi.stubGlobal("fetch",vi.fn().mockResolvedValue({ok:true,json:async()=>({tag_name:"v9.0.0",body:"<!-- daily-spark-build: 100003 -->"})}));
+    expect(await checkForNativeOrDesktopUpdate({force:true})).toBeNull();
+  });
 });

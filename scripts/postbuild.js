@@ -31,11 +31,12 @@ const FALLBACK_BLOCK = /<!--fallback:start-->[\s\S]*?<!--fallback:end-->/;
 
 const HOME_DESCRIPTION =
   'A free, offline-first habit tracker for Android and the web. Track daily habits, streaks and progress without an account, ads or analytics. Optional encrypted backups.';
-const APK_FILENAME = 'Daily-Spark-v1.0.3.apk';
-const APK_SIZE_BYTES = 5462241;
+const published = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, '../src/lib/publishedRelease.json'), 'utf8'));
+const APK_FILENAME = published.assets.android.filename;
+const APK_SIZE_BYTES = published.assets.android.sizeBytes;
 // Keep in sync with SITE.desktop.version in src/lib/site.ts.
-const DESKTOP_VERSION = 'v1.1.0';
-const DESKTOP_RELEASE_URL = 'https://github.com/sahaya-savari/daily-spark/releases/download/desktop-v1.1.0';
+const DESKTOP_VERSION = `v${published.assets.windows.version}`;
+const DESKTOP_RELEASE_URL = `https://github.com/sahaya-savari/daily-spark/releases/download/${published.assets.windows.tag}`;
 const WINDOWS_EXE_FILENAME = `Daily-Spark-${DESKTOP_VERSION}-windows-x64-setup.exe`;
 const LINUX_APPIMAGE_FILENAME = `Daily-Spark-${DESKTOP_VERSION}-linux-x86_64.AppImage`;
 const SITE_FAQS = JSON.parse(fs.readFileSync(faqSourcePath, 'utf8'));
@@ -85,7 +86,7 @@ const screensFallback = fallbackPage(
 
 const downloadFallback = fallbackPage(
   'Download Daily Spark for Android, Web, Windows, Linux and macOS',
-  `<p>Download the official Daily Spark v1.0.3 Android APK (${(APK_SIZE_BYTES / 1024 / 1024).toFixed(1)} MB). Core habit tracking works offline and does not require a Daily Spark account.</p>
+  `<p>Download the official Daily Spark v${published.assets.android.version} Android APK (${(APK_SIZE_BYTES / 1024 / 1024).toFixed(1)} MB). Core habit tracking works offline and does not require a Daily Spark account.</p>
         <p><a href="${BASE_PATH}${APK_FILENAME}" download style="color:#ec894c">Download the Android APK</a></p>
         <p>Standalone desktop apps ${DESKTOP_VERSION} open in their own windows and keep habits locally. No browser launcher or Python server is required.</p>
         <ul>
@@ -171,6 +172,13 @@ const ROUTES = {
     ogType: 'website',
     twitterCard: 'summary_large_image',
     fallback: downloadFallback,
+  },
+  '/backup-creator': {
+    title: 'Streak Backup Creator - Daily Spark',
+    description: 'Create an importable backup from your streak names and completed days, privately on your device.',
+    canonical: `${SITE_URL}backup-creator/`,
+    ogType: 'website', twitterCard: 'summary_large_image',
+    fallback: fallbackPage('Streak Backup Creator', '<p>Enable JavaScript to enter streak names and completed-day counts. Files are generated locally and are imported through the app preview.</p>'),
   },
   '/app': {
     title: 'Daily Spark App',
@@ -341,6 +349,7 @@ const ROUTE_DIRS = {
   '/features': 'features',
   '/screens': 'screens',
   '/download': 'download',
+  '/backup-creator': 'backup-creator',
   '/privacy': 'privacy',
   '/get': 'get',
   '/offline': 'offline',

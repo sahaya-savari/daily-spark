@@ -1,3 +1,7 @@
+import { HabitDetails } from "./HabitDetails";
+import { TodayLayoutControls } from "./TodayLayoutControls";
+import { ProgressInsights } from "./ProgressInsights";
+import { DesktopNavigationRail } from "./DesktopNavigationRail";
 import { WidgetRefresh } from "@/lib/habits/widgetBridge";
 import { isTauriDesktop } from "@/lib/updateCheck";
 import { isBiometricPromptActive } from "@/lib/habits/lock";
@@ -110,9 +114,6 @@ import { AppearanceSwitcher } from "@/components/habits/AppearanceSwitcher";
 import { AirGappedSyncDialog } from "@/components/habits/AirGappedSyncDialog";
 import { ShareCardDialog } from "@/components/habits/ShareCardDialog";
 import { getAtRiskHabits, getMiniRecoveryPrompt } from "@/lib/habits/elastic";
-import { predictNextHabit } from "@/lib/habits/markovPredictor";
-import { generateFrictionDiagnostics } from "@/lib/habits/bottleneckDetector";
-import { generateArchaeologyReport } from "@/lib/habits/archaeology";
 import { getStoredTheme, applyThemeToDocument, applyStoredInterfacePreferences, setStoredTheme, type ThemeMode } from "@/lib/habits/appearance";
 import { calculateCircadianWarmth } from "@/lib/habits/circadianGlide";
 import { hapticEngine } from "@/lib/habits/haptics";
@@ -162,6 +163,13 @@ export function DailySparkApp({
   initialTab?: number;
 } = {}) {
   const { habits, collections, settings } = useHabitStore();
+  const [wideWorkspace,setWideWorkspace]=useState(false);
+  useEffect(()=>{
+    const media=window.matchMedia("(min-width: 1280px)");
+    const update=()=>setWideWorkspace(media.matches);
+    update();media.addEventListener?.("change",update);
+    return ()=>media.removeEventListener?.("change",update);
+  },[]);
   useEffect(() => {
     if (embedded) return;
     hapticEngine.setEnabled(settings.hapticsEnabled !== false);
@@ -420,7 +428,7 @@ export function DailySparkApp({
         return;
       }
       const target = e.target;
-      if (embedded || !window.matchMedia("(min-width: 1024px)").matches ||
+      if (embedded || !window.matchMedia("(min-width: 768px)").matches ||
           (target instanceof HTMLElement && (target.closest("input, textarea, select, [contenteditable=true]") ||
           document.querySelector('[role="dialog"]')))) return;
       if ((e.altKey || e.metaKey) && /^[1-4]$/.test(e.key)) {
@@ -476,6 +484,7 @@ export function DailySparkApp({
     () => (selectedHabit ? habits.find((h) => h.id === selectedHabit.id) ?? selectedHabit : null),
     [habits, selectedHabit]
   );
+  const showDesktopDetails = !embedded && wideWorkspace && Boolean(currentSelectedHabit);
 
   // Active / filtered habits
   const activeHabits = useMemo(() => habits.filter((h) => !isArchived(h)), [habits]);
@@ -576,18 +585,7 @@ export function DailySparkApp({
 
   // Phase 6 & 7 computed metrics
   const atRiskHabits = useMemo(() => getAtRiskHabits(habits, today), [habits, today]);
-  const markovSuggestion = useMemo(() => {
-    if (lastCheckedHabitId) {
-      return predictNextHabit(lastCheckedHabitId, habits, today);
-    }
-    if (nextHabit) {
-      return predictNextHabit(nextHabit.id, habits, today);
-    }
-    return null;
-  }, [lastCheckedHabitId, nextHabit, habits, today]);
-  const frictionAnomalies = useMemo(() => generateFrictionDiagnostics(habits, today), [habits, today]);
-  const archaeology = useMemo(() => generateArchaeologyReport(habits), [habits]);
-
+  const showTodaySideColumn = !embedded && !showDesktopDetails && (settings.todayShowWeeklyRhythm !== false || atRiskHabits.length > 0);
   // Export full JSON backup
   const handleExportBackup = async () => {
     const backupData = buildBackup(habits, settings, new Date(), notes, collections);
@@ -873,7 +871,7 @@ export function DailySparkApp({
     <div
       className={cn(
         "relative w-full bg-background bg-dots font-app text-[14px] leading-[1.45] text-foreground flex flex-col justify-between selection:bg-ember/30",
-        embedded ? "h-[844px] overflow-hidden select-none" : "min-h-screen flex flex-col lg:flex-row pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] lg:pb-0"
+        embedded ? "h-[844px] overflow-hidden select-none" : "min-h-screen flex flex-col md:flex-row pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] md:pb-0"
       )}
     >
       {/* Screen reader live notification region for accessibility */}
@@ -898,12 +896,12 @@ export function DailySparkApp({
       )}
       {/* Desktop Sidebar Navigation Rail (matching Image 4 on wide viewports) */}
       {!embedded && (
-        <aside className="hidden lg:flex w-56 flex-col justify-between gap-8 border-r border-border/40 bg-surface/80 p-4 shrink-0 sticky top-0 h-dvh overflow-y-auto select-none">
+        <DesktopNavigationRail>
           <div className="space-y-6">
             <div className="flex items-center justify-between gap-2 px-2">
               <div className="flex items-center gap-3 min-w-0">
                 <SparkMark themed className="size-8 shrink-0" />
-                <div className="min-w-0">
+                <div className="min-w-0 nav-copy">
                   <span className="block font-display text-[17px] font-bold text-foreground truncate">Daily Spark</span>
                   <p className="text-[11px] text-muted-foreground">Calm &amp; Offline</p>
                 </div>
@@ -913,10 +911,10 @@ export function DailySparkApp({
                   href={SITE.basePath}
                   aria-label="Exit to Home"
                   title="Return to website home"
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border/60 bg-surface-2/70 px-2.5 py-1.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-ember/40 hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
+                  className="nav-copy inline-flex shrink-0 items-center gap-1 rounded-lg border border-border/60 bg-surface-2/70 px-2.5 py-1.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:border-ember/40 hover:bg-surface-2 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
                 >
                   <PixelArrowLeft className="size-3" />
-                  <span>Home</span>
+                  <span className="sr-only">Home</span>
                 </a>
               )}
             </div>
@@ -930,9 +928,9 @@ export function DailySparkApp({
             >
               <span className="flex items-center gap-2">
                 <PixelSearch className="size-3.5 text-muted-foreground" />
-                <span>Search or jump to...</span>
+                <span className="nav-copy">Search</span>
               </span>
-              <kbd className="inline-flex h-5 items-center gap-0.5 rounded border border-border/60 bg-surface px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
+              <kbd className="nav-copy inline-flex h-5 items-center gap-0.5 rounded border border-border/60 bg-surface px-1.5 font-mono text-[10px] font-medium text-muted-foreground">
                 {typeof navigator !== "undefined" && /(Mac|iPhone|iPod|iPad)/i.test(navigator.userAgent || navigator.platform) ? "⌘K" : "Ctrl+K"}
               </kbd>
             </button>
@@ -941,6 +939,7 @@ export function DailySparkApp({
               <button
                 type="button"
                 onClick={() => handleSelectTab(0)}
+                aria-label="Today"
                 aria-current={activeTab === 0 ? "page" : undefined}
                 className={cn(
                   "flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-2 focus-visible:ring-offset-surface cursor-pointer",
@@ -950,12 +949,13 @@ export function DailySparkApp({
                 )}
               >
                 <PixelHome className="size-4.5" />
-                <span>Today</span>
+                <span className="nav-copy">Today</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleSelectTab(1)}
+                aria-label="Habits"
                 aria-current={activeTab === 1 ? "page" : undefined}
                 className={cn(
                   "flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-2 focus-visible:ring-offset-surface cursor-pointer",
@@ -965,12 +965,13 @@ export function DailySparkApp({
                 )}
               >
                 <PixelCheckList className="size-4.5" />
-                <span>Habits</span>
+                <span className="nav-copy">Habits</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleSelectTab(2)}
+                aria-label="Progress"
                 aria-current={activeTab === 2 ? "page" : undefined}
                 className={cn(
                   "flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-2 focus-visible:ring-offset-surface cursor-pointer",
@@ -980,12 +981,13 @@ export function DailySparkApp({
                 )}
               >
                 <PixelChart className="size-4.5" />
-                <span>Progress &amp; Stats</span>
+                <span className="nav-copy">Progress &amp; Stats</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleSelectTab(3)}
+                aria-label="Settings"
                 aria-current={activeTab === 3 ? "page" : undefined}
                 className={cn(
                   "flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-sm font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember focus-visible:ring-offset-2 focus-visible:ring-offset-surface cursor-pointer",
@@ -995,17 +997,18 @@ export function DailySparkApp({
                 )}
               >
                 <PixelSettings className="size-4.5" />
-                <span>Settings</span>
+                <span className="nav-copy">Settings</span>
               </button>
 
               {/* Desktop New Habit Button */}
               <button
                 type="button"
+                aria-label="New habit"
                 onClick={() => setIsAddOpen(true)}
                 className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-ember/15 border border-ember/30 px-3.5 py-2.5 text-xs font-bold text-ember transition-all hover:bg-ember hover:text-white shadow-sm hover:shadow-ember/20 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember cursor-pointer"
               >
                 <PixelPlus className="size-3.5" />
-                <span>New Habit</span>
+                <span className="nav-copy">New Habit</span>
               </button>
             </nav>
           </div>
@@ -1051,7 +1054,7 @@ export function DailySparkApp({
                   color={settings.themeMode ? THEME_CONFIGS[settings.themeMode]?.accent : "orange"}
                   bloom="off"
                 />
-                <div className="min-w-0 flex-1">
+                <div className="nav-copy min-w-0 flex-1">
                   <p className="text-xs font-bold text-foreground truncate group-hover:text-ember transition-colors">
                     {avatarProfile.name}
                   </p>
@@ -1060,16 +1063,16 @@ export function DailySparkApp({
                   </p>
                 </div>
               </div>
-              <PixelChevronRight className="size-3.5 text-faint group-hover:text-foreground transition-colors shrink-0" />
+              <PixelChevronRight className="nav-copy size-3.5 text-faint group-hover:text-foreground transition-colors shrink-0" />
             </button>
           </div>
-        </aside>
+        </DesktopNavigationRail>
       )}
 
       {/* Top Header Bar (Mobile only) */}
       <header
         className={cn(
-          "sticky top-0 z-30 border-b border-border/40 bg-surface/85 backdrop-blur-md shrink-0 px-4", !embedded && "lg:hidden",
+          "sticky top-0 z-30 border-b border-border/40 bg-surface/85 backdrop-blur-md shrink-0 px-4", !embedded && "md:hidden",
           embedded ? "h-12" : "pt-[env(safe-area-inset-top,0px)]"
         )}
       >
@@ -1130,11 +1133,11 @@ export function DailySparkApp({
       {/* Main Content Area */}
       <main
         className={cn(
-          "mx-auto w-full max-w-lg min-w-0 flex-1 px-4", !embedded && "lg:max-w-[1320px] lg:px-8 lg:pb-10 xl:px-10",
+          "mx-auto w-full max-w-lg min-w-0 flex-1 px-4", !embedded && "md:max-w-[1320px] md:px-6 md:pb-10 lg:px-8 xl:px-10",
           embedded ? "overflow-y-auto overscroll-contain scrollbar-none pt-3 pb-32" : "pt-4"
         )}
       >
-        {!embedded && <div className="mb-7 hidden lg:flex items-center justify-between gap-4 border-b border-border/40 pb-5 pt-2">
+        {!embedded && <div className="mb-7 hidden md:flex items-center justify-between gap-4 border-b border-border/40 pb-5 pt-2">
           <div>
             <p className="text-xs font-medium text-muted-foreground">Your workspace</p>
             <h1 className="mt-1 font-display text-2xl font-bold tracking-tight">{["Today", "Habit library", "Progress", "Settings"][activeTab]}</h1>
@@ -1144,20 +1147,21 @@ export function DailySparkApp({
             <Button onClick={() => setIsCreateMenuOpen(true)} className="gap-2 rounded-xl px-4"><PixelPlus className="size-4" />Create</Button>
           </div>
         </div>}
-        <div key={activeTab} className="tab-pane-transition">
+        <div className={cn("min-w-0",showDesktopDetails && "grid grid-cols-[minmax(0,1fr)_360px] items-start gap-6")}><div key={activeTab} className="tab-pane-transition min-w-0">
         {/* ============================================================== */}
         {/* TAB 0: TODAY (HOME)                                            */}
         {/* ============================================================== */}
         {activeTab === 0 && (
-          <div className={cn("space-y-4", !embedded && "lg:grid lg:grid-cols-12 lg:gap-6 lg:space-y-0")}>
+          <div className={cn("space-y-4", showTodaySideColumn && "lg:grid lg:grid-cols-12 lg:gap-6 lg:space-y-0")}>
             {/* Primary / Habits Column */}
-            <div className={cn("space-y-4", !embedded && "lg:col-span-7 xl:col-span-8 lg:space-y-5")}>
+            <div className={cn("space-y-4", !embedded && "lg:col-span-7 xl:col-span-8 lg:space-y-5", !embedded && !showTodaySideColumn && "mx-auto w-full max-w-3xl")}>
               {/* Today Header */}
               <div className="flex items-end justify-between gap-3">
                 <div>
                   <p className="text-[20px] font-extrabold tracking-tight">
                     {formatDisplayDate(today)}
                   </p>
+                  <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">{todayCompletedCount} of {scheduledTodayHabits.length} completed</p>
                 </div>
                 <div className="flex items-center gap-1">
                   <button
@@ -1460,7 +1464,7 @@ export function DailySparkApp({
             </div>
 
             {/* Desktop Side Widget Column */}
-            {!embedded && (
+            {showTodaySideColumn && (
               <div className="hidden lg:flex lg:col-span-5 xl:col-span-4 flex-col gap-5">
                 {/* At-Risk Alert Banner */}
                 {atRiskHabits.length > 0 && (
@@ -1526,7 +1530,7 @@ export function DailySparkApp({
                 </div>}
 
                 {/* Daily Progress & Momentum Widget */}
-                <div className="rounded-3xl border border-border/40 bg-surface p-5 shadow-sm space-y-4">
+                {settings.todayShowWeeklyRhythm !== false && <div className="rounded-3xl border border-border/40 bg-surface p-5 shadow-sm space-y-4">
                   <div className="flex items-center justify-between">
                     <p className="text-[14px] font-bold text-foreground">Daily Progress</p>
                     <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-surface-2 text-muted-foreground font-mono">
@@ -1559,7 +1563,7 @@ export function DailySparkApp({
                       <p className="text-xl font-extrabold text-foreground font-mono mt-0.5">{progressStats.last30Pct}%</p>
                     </div>
                   </div>
-                </div>
+                </div>}
               </div>
             )}
           </div>
@@ -1702,7 +1706,7 @@ export function DailySparkApp({
                   filteredCount={displayedHabits.length}
                 />
 
-                <div className={cn("space-y-3 pt-1", !embedded && "lg:grid lg:grid-cols-2 lg:gap-3.5 lg:space-y-0")}>
+                <div className={cn("space-y-3 pt-1", !embedded && !showDesktopDetails && "lg:grid lg:grid-cols-2 lg:gap-3.5 lg:space-y-0")}>
                   {displayedHabits.length === 0 ? (
                     <EmptyState
                       illustration="search"
@@ -1900,6 +1904,8 @@ export function DailySparkApp({
                 </details>
               )}
             </section>
+
+            <ProgressInsights habits={habits} today={today} lastHabitId={lastCheckedHabitId} />
 
             {/* 6-Month Dither Momentum Calendar */}
             <DitherHeatmapCalendar
@@ -2115,6 +2121,11 @@ export function DailySparkApp({
           />
         )}
         </div>
+        {showDesktopDetails && currentSelectedHabit && <aside aria-label="Habit details" className="sticky top-4 max-h-[calc(100dvh-2rem)] min-w-0 overflow-y-auto rounded-2xl border border-border bg-card p-4">
+          <Button type="button" variant="ghost" className="mb-2 min-h-11" onClick={()=>setSelectedHabit(null)}>Close details</Button>
+          <HabitDetails key={currentSelectedHabit.id} inline today={today} habit={currentSelectedHabit} onClose={()=>setSelectedHabit(null)} onSnooze={setSnoozeHabit} onDelete={setStreakToDelete} onEditDay={day=>setHistoryDay({habitId:currentSelectedHabit.id,day})}/>
+        </aside>}
+        </div>
       </main>
 
       {/* Floating Bottom Navigation Bar */}
@@ -2170,26 +2181,7 @@ export function DailySparkApp({
             <DialogTitle className="text-left">Customize Today</DialogTitle>
             <DialogDescription className="text-left">Keep the daily screen as focused or detailed as you prefer.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-2">
-            {[
-              ["Next up card", "Your next scheduled habit and quick check-in", "todayShowNextUp"],
-              ["Weekly rhythm", "A compact seven-day summary", "todayShowWeeklyRhythm"],
-              ["Pinned routines", "Collections pinned to your Today screen", "todayShowRoutines"],
-            ].map(([title, description, key]) => (
-              <div key={key} className="flex min-h-16 items-center justify-between gap-4 rounded-2xl bg-surface p-3">
-                <div><p className="text-sm font-bold">{title}</p><p className="text-xs text-muted-foreground">{description}</p></div>
-                <Switch
-                  aria-label={title}
-                  checked={settings[key] !== false}
-                  onCheckedChange={(checked) => habitActions.updateSettings({ [key]: checked })}
-                />
-              </div>
-            ))}
-          </div>
-          <label className="flex items-center justify-between gap-3 rounded-2xl bg-surface p-3">
-            <span className="text-sm font-bold">Day planner</span>
-            <Switch checked={settings.todayPlannerEnabled === true} onCheckedChange={(checked) => habitActions.updateSettings({ todayPlannerEnabled: checked })} />
-          </label>
+          <TodayLayoutControls settings={settings} />
           <DialogFooter><Button type="button" onClick={() => setIsTodayCustomizeOpen(false)} className="w-full rounded-full">Done</Button></DialogFooter>
         </DialogContent>
       </Dialog>
@@ -2267,10 +2259,10 @@ export function DailySparkApp({
       {/* ============================================================== */}
       {/* DIALOG: HABIT DETAIL VIEW                                      */}
       {/* ============================================================== */}
-      {currentSelectedHabit && (
+      {currentSelectedHabit && !showDesktopDetails && (
         <Dialog open={Boolean(currentSelectedHabit)} onOpenChange={(o) => { if (!o && !historyDay) setSelectedHabit(null); }}>
           <DialogContent className="inset-0 top-[var(--app-viewport-top,0px)] h-[var(--app-viewport-height,100dvh)] max-h-none w-full max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none border-0 bg-card px-4 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+12px)] text-foreground [&>button:last-child]:top-[calc(env(safe-area-inset-top)+8px)] sm:[&>button:last-child]:top-2 sm:left-1/2 sm:top-1/2 sm:h-auto sm:max-h-[90dvh] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:border sm:border-border">
-            <HabitDetailModal
+            <HabitDetails
               today={today}
               habit={currentSelectedHabit}
               onClose={() => setSelectedHabit(null)}
@@ -2599,7 +2591,7 @@ function AddHabitForm({
               ? "Quick 5-second setup"
               : tier === "standard"
               ? `${frequencyType === "daily" ? "Daily rhythm" : "Scheduled rhythm"}`
-              : "Advanced metrics & friction tracking"}
+              : "Optional targets, subtasks and notes"}
           </p>
         </div>
       </div>
@@ -2920,7 +2912,7 @@ function AddHabitForm({
           onClick={() => setTier("advanced")}
           className="text-xs text-ember hover:underline font-semibold block pt-1 cursor-pointer"
         >
-          Advanced Options (Subtasks, avoid costs &amp; friction notes) →
+          More options (Subtasks, avoid costs &amp; friction notes) →
         </button>
       )}
 
@@ -2969,465 +2961,3 @@ function AddHabitForm({
 /* ------------------------------------------------------------------ */
 /* Subcomponent: Habit Detail Modal                                   */
 /* ------------------------------------------------------------------ */
-function HabitDetailModal({
-  habit,
-  today,
-  onClose,
-  onSnooze,
-  onDelete,
-  onEditDay,
-}: {
-  habit: Habit;
-  today: string;
-  onClose: () => void;
-  onSnooze: (habit: Habit) => void;
-  onDelete: (habit: Habit) => void;
-  onEditDay: (day: string) => void;
-}) {
-  const [editName, setEditName] = useState(habit.name);
-  const [editIcon, setEditIcon] = useState(habit.icon || "flame");
-  const [editColor, setEditColor] = useState(habit.color || "fire");
-  const [notes, setNotes] = useState(habit.notes ?? "");
-  const [isPaused, setIsPaused] = useState(Boolean(habit.isPaused));
-  const [showVacationInput, setShowVacationInput] = useState(false);
-  const [vacStart, setVacStart] = useState("");
-  const [vacEnd, setVacEnd] = useState("");
-  const [vacReason, setVacReason] = useState("");
-  const [reminderEnabled, setReminderEnabled] = useState(Boolean(habit.reminderEnabled));
-  const [reminderTime, setReminderTime] = useState(habit.reminderTime || "09:00");
-  const milestones = getMilestones(habit.bestStreak);
-
-  const handleToggleReminder = (enabled: boolean) => {
-    setReminderEnabled(enabled);
-    habitActions.update(habit.id, {
-      reminderEnabled: enabled,
-      reminderTime: enabled ? reminderTime : undefined,
-    });
-  };
-
-  const handleTimeChange = (newTime: string) => {
-    setReminderTime(newTime);
-    if (reminderEnabled) {
-      habitActions.update(habit.id, { reminderTime: newTime });
-    }
-  };
-
-  const handleAddVacation = () => {
-    if (!vacStart || !vacEnd) return;
-    habitActions.addVacation(habit.id, vacStart, vacEnd, vacReason);
-    setVacStart("");
-    setVacEnd("");
-    setVacReason("");
-    setShowVacationInput(false);
-  };
-
-  // Compute recent 14 days for quick check-in fill-in
-  const recent14Days = useMemo(() => {
-    const list: { dateStr: string; label: string; dayNum: number }[] = [];
-    for (let i = 13; i >= 0; i--) {
-      const d = addDays(today, -i);
-      const dayNum = parseInt(d.slice(8), 10);
-      const dayName = new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "narrow" });
-      list.push({ dateStr: d, label: dayName, dayNum });
-    }
-    return list;
-  }, [today]);
-
-  const handleSaveNotes = () => {
-    habitActions.updateNotes(habit.id, notes);
-  };
-
-  const handleSaveIdentity = () => {
-    const name = editName.trim();
-    if (!name) return;
-    habitActions.update(habit.id, {
-      name,
-      icon: editIcon,
-      emoji: emojiForIcon(editIcon),
-      color: editColor,
-    });
-  };
-
-  const handleTogglePause = () => {
-    if (isPaused) {
-      habitActions.resume(habit.id);
-      setIsPaused(false);
-    } else {
-      habitActions.pause(habit.id, "User paused");
-      setIsPaused(true);
-    }
-  };
-
-  const handleApplyGrace = () => {
-    habitActions.applyGrace(habit.id, "weekly");
-  };
-
-  const isCurrentlySnoozed =
-    Boolean(habit.snoozedUntil) && Date.now() < (habit.snoozedUntil ?? 0);
-
-  return (
-    <div className="space-y-4 pt-1 text-sm">
-      <DialogHeader className="sticky top-0 z-10 bg-card pb-3 text-left">
-        <div className="flex items-center gap-3">
-          <HabitIcon habit={{ icon: habit.icon, emoji: habit.emoji, color: habit.color }} size="lg" />
-          <div className="min-w-0 flex-1">
-            <DialogTitle className="font-display text-xl truncate">{habit.name}</DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              Created on {habit.createdAt} {habit.category ? `· #${habit.category}` : ""}
-            </DialogDescription>
-          </div>
-        </div>
-      </DialogHeader>
-
-      <details className="rounded-2xl border border-border/40 bg-surface-2/60 p-3">
-        <summary className="cursor-pointer text-xs font-bold text-ember">Edit name, icon &amp; color</summary>
-        <div className="mt-3 space-y-3">
-          <Input
-            value={editName}
-            onChange={(event) => setEditName(event.target.value)}
-            maxLength={80}
-            aria-label="Habit name"
-            className="bg-surface"
-          />
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-1">
-            {HABIT_ICONS.map(({ key, label, Icon }) => (
-              <button key={key} type="button" title={label} aria-label={label}
-                aria-pressed={editIcon === key} onClick={() => setEditIcon(key)}
-                className="grid min-h-11 place-items-center rounded-lg aria-pressed:bg-surface aria-pressed:ring-2 aria-pressed:ring-ember"
-                style={{ color: COLOR_SWATCH[editColor] }}>
-                <Icon />
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {COLOR_OPTIONS.map((option) => (
-              <button key={option.value} type="button" title={option.name}
-                aria-label={`Color ${option.name}`} aria-pressed={editColor === option.value}
-                onClick={() => setEditColor(option.value)}
-                className="size-11 rounded-full border-2 border-transparent aria-pressed:border-white aria-pressed:ring-2 aria-pressed:ring-ember"
-                style={{ backgroundColor: COLOR_SWATCH[option.value] }} />
-            ))}
-          </div>
-          <Button type="button" onClick={handleSaveIdentity} disabled={!editName.trim()} className="w-full">
-            Save habit changes
-          </Button>
-        </div>
-      </details>
-
-      {/* Streak Stats */}
-      <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-2xl bg-surface-2 p-3">
-          <p className="text-[22px] font-extrabold text-ember leading-none">{habit.currentStreak}</p>
-          <p className="kicker mt-1">Current</p>
-        </div>
-        <div className="rounded-2xl bg-surface-2 p-3">
-          <p className="text-[22px] font-extrabold leading-none">{habit.bestStreak}</p>
-          <p className="kicker mt-1">Best</p>
-        </div>
-        <div className="rounded-2xl bg-surface-2 p-3">
-          <p className="text-[22px] font-extrabold leading-none">{habit.completedDates.length}</p>
-          <p className="kicker mt-1">Total</p>
-        </div>
-      </div>
-
-      <HabitScheduleEditor key={habit.id} habit={habit} today={today} />
-
-      {/* 14-Day Completion History (Fill-in) */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <label className="text-xs font-semibold text-muted-foreground uppercase">
-            Recent 14 Days Check-In
-          </label>
-          <span className="text-[10px] text-faint">Tap a day to edit</span>
-        </div>
-        <div className="grid grid-cols-7 gap-1.5 p-2 rounded-2xl bg-surface-2 text-center">
-          {recent14Days.map(({ dateStr, label, dayNum }) => {
-            const isDone = isDoneOn(habit, dateStr);
-            const isToday = dateStr === today;
-            return (
-              <button
-                key={dateStr}
-                type="button"
-                onClick={() => {
-                  triggerLightHaptic();
-                  onEditDay(dateStr);
-                }}
-                className={cn(
-                  "flex flex-col items-center justify-center p-1 rounded-xl text-xs transition-all",
-                  isDone
-                    ? "bg-primary text-primary-foreground font-bold"
-                    : "bg-surface text-faint hover:text-foreground",
-                  isToday && !isDone && "ring-1 ring-ember"
-                )}
-                title={`${dateStr}: ${isDone ? "Completed" : "No completion recorded"}`}
-              >
-                <span className="text-[9px] uppercase opacity-75">{label}</span>
-                <span className="text-[11px] font-bold mt-0.5">{dayNum}</span>
-                <span className="mt-0.5 text-[10px]">{isDone ? "✓" : "○"}</span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Forgive Yesterday with Weekly Grace */}
-      <div className="rounded-2xl border border-border/40 bg-surface-2/60 p-3 flex items-center justify-between">
-        <div>
-          <p className="font-semibold text-xs">Missed yesterday?</p>
-          <p className="text-[11px] text-faint">Forgive with weekly grace allowance</p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleApplyGrace}
-          className="text-xs font-bold gap-1 text-ember border-ember/30 hover:bg-ember/10"
-        >
-          <PixelHeart className="size-3.5" /> Forgive
-        </Button>
-      </div>
-
-      {/* Vacation / Pause Mode & Multi-period Vacation Ranges */}
-      <div className="rounded-2xl border border-border/40 bg-surface-2/60 p-3 space-y-2.5">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold text-xs flex items-center gap-1.5">
-              <PixelSparkles className="size-3.5 text-ember" /> Vacation &amp; Pause
-            </p>
-            <p className="text-[11px] text-faint">Freeze streak safely during travel or illness</p>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowVacationInput(!showVacationInput)}
-              className="text-xs font-bold gap-1 border-border text-faint hover:text-foreground"
-            >
-              <PixelPlus className="size-3" /> Interval
-            </Button>
-            <Button
-              variant={isPaused ? "default" : "outline"}
-              size="sm"
-              onClick={handleTogglePause}
-              className={cn(
-                "text-xs font-bold gap-1",
-                isPaused ? "bg-ember text-white" : "border-border text-faint hover:text-foreground"
-              )}
-            >
-              {isPaused ? <PixelPlay className="size-3.5" /> : <PixelPause className="size-3.5" />}
-              {isPaused ? "Resume" : "Pause"}
-            </Button>
-          </div>
-        </div>
-
-        {/* Form to add a vacation range */}
-        {showVacationInput && (
-          <div className="p-2.5 rounded-xl bg-surface border border-border/40 space-y-2 text-xs">
-            <p className="font-semibold text-[11px] text-muted-foreground uppercase">Add Vacation Range</p>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="text-[10px] text-faint block mb-0.5">Start Date</label>
-                <Input
-                  type="date"
-                  value={vacStart}
-                  onChange={(e) => setVacStart(e.target.value)}
-                  className="h-7 text-xs bg-surface-2"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] text-faint block mb-0.5">End Date</label>
-                <Input
-                  type="date"
-                  value={vacEnd}
-                  onChange={(e) => setVacEnd(e.target.value)}
-                  className="h-7 text-xs bg-surface-2"
-                />
-              </div>
-            </div>
-            <Input
-              type="text"
-              placeholder="Reason (optional, e.g. Summer holiday, flu)"
-              value={vacReason}
-              onChange={(e) => setVacReason(e.target.value)}
-              className="h-7 text-xs bg-surface-2"
-            />
-            <div className="flex justify-end gap-1.5 pt-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowVacationInput(false)}
-                className="h-7 px-2 text-xs text-faint"
-              >
-                Cancel
-              </Button>
-              <Button
-                size="sm"
-                onClick={handleAddVacation}
-                disabled={!vacStart || !vacEnd}
-                className="h-7 px-3 text-xs bg-primary text-primary-foreground hover:bg-primary/90"
-              >
-                Save Range
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {/* Existing vacation ranges list */}
-        {habit.vacationRanges && habit.vacationRanges.length > 0 && (
-          <div className="space-y-1 pt-1 border-t border-border/20">
-            <p className="text-[10px] font-semibold text-faint uppercase">Scheduled Vacations</p>
-            {habit.vacationRanges.map((vr, idx) => (
-              <div
-                key={idx}
-                className="flex items-center justify-between text-xs px-2 py-1 rounded-lg bg-surface/60 border border-border/20"
-              >
-                <span className="font-mono text-[11px] text-ember">
-                  {vr.start} → {vr.end}
-                  {vr.reason && <span className="font-sans text-faint ml-1.5 font-normal">({vr.reason})</span>}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => habitActions.removeVacation(habit.id, idx)}
-                  className="text-faint hover:text-destructive text-xs ml-2"
-                  title="Remove vacation range"
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Daily Reminder Time Picker */}
-      <div className="rounded-2xl border border-border/40 bg-surface-2/60 p-3 space-y-2">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <PixelClock className="size-4 text-ember" />
-            <div>
-              <p className="font-semibold text-xs">Daily Reminder</p>
-              <p className="text-[11px] text-faint">
-                {reminderEnabled ? `Scheduled for ${reminderTime} daily` : "Enable daily reminder alert"}
-              </p>
-            </div>
-          </div>
-          <Switch
-            checked={reminderEnabled}
-            onCheckedChange={handleToggleReminder}
-          />
-        </div>
-        {reminderEnabled && (
-          <div className="flex items-center justify-between pt-1 border-t border-white/5">
-            <span className="text-xs text-muted-foreground">Alert time:</span>
-            <Input
-              type="time"
-              value={reminderTime}
-              onChange={(e) => handleTimeChange(e.target.value)}
-              className="w-32 h-8 text-xs bg-surface text-center font-mono rounded-lg"
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Snooze Reminder */}
-      <div className="rounded-2xl border border-border/40 bg-surface-2/60 p-3 flex items-center justify-between">
-        <div>
-          <p className="font-semibold text-xs">Snooze Notification</p>
-          <p className="text-[11px] text-faint">
-            {isCurrentlySnoozed
-              ? `Snoozed until ${new Date(habit.snoozedUntil!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-              : "Temporarily delay reminders today"}
-          </p>
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => onSnooze(habit)}
-          className="text-xs font-bold gap-1 border-border text-faint hover:text-foreground"
-        >
-          <PixelClock className="size-3.5" />
-          {isCurrentlySnoozed ? "Change" : "Snooze"}
-        </Button>
-      </div>
-
-      {/* Per-Streak Notes */}
-      <div className="space-y-1.5">
-        <div className="flex justify-between items-center text-xs">
-          <label className="font-semibold text-muted-foreground uppercase">Habit Guidelines &amp; Reflection</label>
-          <span className="text-[10px] text-faint">{notes.length}/1000</span>
-        </div>
-        <Textarea
-          value={notes}
-          maxLength={1000}
-          onBlur={handleSaveNotes}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder="Record reminders, triggers, or personal guidelines for this habit..."
-          className="text-xs min-h-[80px] bg-surface-2 resize-none"
-        />
-      </div>
-
-      {/* Milestones for this habit */}
-      {milestones.reached.length > 0 && (
-        <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-muted-foreground uppercase">Milestones Unlocked</label>
-          <div className="flex flex-wrap gap-2">
-            {milestones.reached.map((m) => (
-              <span
-                key={m.days}
-                className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-xs font-bold border border-ember/20 text-ember"
-              >
-                <span>{m.badge}</span> {m.days} Days ({m.title})
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-1 border-t border-border/40 pt-2">
-        <Button variant="ghost" size="sm" onClick={() => {
-          const copy = habitActions.duplicate(habit.id);
-          if (copy) {
-            onClose();
-            toast.success("Habit copied", { description: "The copy starts with an empty history." });
-          }
-        }}>
-          Duplicate
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            habitActions.star(habit.id);
-            onClose();
-          }}
-          className="text-xs gap-1.5 font-semibold text-faint hover:text-gold"
-        >
-          <PixelStar className={cn("size-3.5", habit.isStarred && "fill-gold text-gold")} />
-          {habit.isStarred ? "Starred" : "Star"}
-        </Button>
-
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            habitActions.archive(habit.id, !isArchived(habit));
-            onClose();
-          }}
-          className="text-xs gap-1.5 font-semibold text-faint hover:text-foreground"
-        >
-          <PixelArchive className="size-3.5" />
-          {isArchived(habit) ? "Unarchive" : "Archive"}
-        </Button>
-
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => onDelete(habit)}
-          className="text-xs gap-1.5 font-semibold text-red-500 hover:text-red-600 hover:bg-red-500/10"
-        >
-          <PixelTrash className="size-3.5" /> Delete
-        </Button>
-      </div>
-    </div>
-  );
-}

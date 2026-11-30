@@ -289,7 +289,7 @@ describe("Empirical Challenger - Milestone 1 Stress Suite", () => {
       );
 
       const nav = screen.getByRole("navigation");
-      expect(nav.className).toContain("lg:hidden");
+      expect(nav.className).toContain("md:hidden");
       expect(nav.className).toContain("fixed");
 
       // Embedded mode
@@ -302,7 +302,7 @@ describe("Empirical Challenger - Milestone 1 Stress Suite", () => {
         />
       );
 
-      expect(nav.className).not.toContain("lg:hidden");
+      expect(nav.className).not.toContain("md:hidden");
       expect(nav.className).toContain("absolute");
       expect(nav.className).toContain("inset-x-3");
       expect(nav.className).toContain("bottom-3");
@@ -556,7 +556,7 @@ describe("Empirical Challenger - Milestone 1 Stress Suite", () => {
       const rootContainer = container.firstElementChild as HTMLElement;
       expect(rootContainer).not.toBeNull();
       expect(rootContainer.className).toContain("pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))]");
-      expect(rootContainer.className).toContain("lg:pb-0");
+      expect(rootContainer.className).toContain("md:pb-0");
     });
 
     it("synchronizes tab state between MobileBottomNav, desktop rail, and active view", async () => {

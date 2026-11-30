@@ -1,10 +1,11 @@
-import { APP_VERSION } from "./appVersion";
+import { APP_VERSION, APP_BUILD_NUMBER } from "./appVersion";
 
 export const UPGRADE_KEYS = { version: "dailyspark_installed_version", checkpoint: "dailyspark_preupdate_checkpoint" } as const;
 export interface UpgradeCheckpoint { version: 1; from: string; to: string; createdAt: string; values: Record<string, string>; }
 
 /** Must succeed before a migration or user-initiated update can proceed. */
 export function saveUpgradeCheckpoint(to: string): UpgradeCheckpoint {
+  if (to === APP_VERSION) to = `${APP_VERSION}+build.${APP_BUILD_NUMBER}`;
   const values: Record<string, string> = {};
   for (let index = 0; index < localStorage.length; index++) {
     const key = localStorage.key(index);
@@ -22,10 +23,11 @@ export function saveUpgradeCheckpoint(to: string): UpgradeCheckpoint {
 }
 export function checkpointBeforeVersionChange(): void {
   const previous = localStorage.getItem(UPGRADE_KEYS.version);
-  if (previous === APP_VERSION) return;
+  const buildId = `${APP_VERSION}+build.${APP_BUILD_NUMBER}`;
+  if (previous === buildId) return;
   const existing = readUpgradeCheckpoint();
-  if (!existing || existing.to !== APP_VERSION) saveUpgradeCheckpoint(APP_VERSION);
-  localStorage.setItem(UPGRADE_KEYS.version, APP_VERSION);
+  if (!existing || existing.to !== buildId) saveUpgradeCheckpoint(buildId);
+  localStorage.setItem(UPGRADE_KEYS.version, buildId);
 }
 export function readUpgradeCheckpoint(): UpgradeCheckpoint | null {
   try {

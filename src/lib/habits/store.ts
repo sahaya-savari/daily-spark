@@ -1,4 +1,5 @@
 import { checkpointBeforeVersionChange } from "@/lib/upgradeSafety";
+import { resolveTodayLayout } from "./todayLayout";
 import { noteActions, NOTES_STORAGE_KEY } from "./notes";
 import { changeSchedule, scheduleOn } from "./schedule";
 import { useSyncExternalStore } from "react";
@@ -122,7 +123,7 @@ export function runStorageMigrations(): void {
         if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
           localStorage.setItem(
             STORAGE_KEYS.settings,
-            JSON.stringify({ ...DEFAULT_SETTINGS, ...parsed }),
+            JSON.stringify({ ...DEFAULT_SETTINGS, ...resolveTodayLayout(parsed, true) }),
           );
         }
       } catch {
@@ -139,8 +140,11 @@ export function runStorageMigrations(): void {
 function load() {
   if (state.loaded || typeof window === "undefined") return;
   checkpointBeforeVersionChange();
+  const existingInstallation = [STORAGE_KEYS.settings, STORAGE_KEYS.habits, STORAGE_KEYS.collections, NOTES_STORAGE_KEY]
+    .some(key => localStorage.getItem(key) !== null);
+  const originalSettings = readJson<Partial<HabitSettings>>(STORAGE_KEYS.settings, {});
   runStorageMigrations();
-  const settings = { ...DEFAULT_SETTINGS, ...readJson<Partial<HabitSettings>>(STORAGE_KEYS.settings, {}) };
+  const settings = { ...DEFAULT_SETTINGS, ...resolveTodayLayout(originalSettings, existingInstallation) };
   const today = todayKey(new Date(), settings.rolloverHour);
   let raw: unknown = [];
   try {
@@ -472,7 +476,7 @@ export const habitActions = {
   },
   updateSettings(patch: Partial<HabitSettings>) {
     load();
-    set({ settings: { ...state.settings, ...patch } });
+    if (!set({ settings: { ...state.settings, ...patch } })) return false;
     if (patch.enabled === true) {
       requestNotificationPermission()
         .then((granted) => {
@@ -486,6 +490,7 @@ export const habitActions = {
           console.error("[daily-spark] could not enable reminders", error);
         });
     }
+    return true;
   },
   restoreBackup(
     backup: { habits: Habit[]; settings: HabitSettings; collections?: HabitCollection[]; notes?: StandaloneNote[] },

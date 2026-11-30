@@ -1,3 +1,4 @@
+import { isTauriDesktop } from "@/lib/updateCheck";
 import { exportTextFile } from "@/lib/exportFile";
 import { checkpointBackupText, readUpgradeCheckpoint, saveUpgradeCheckpoint } from "@/lib/upgradeSafety";
 import { checkForNativeOrDesktopUpdate, getInstalledAppVersion, type AvailableUpdate } from "@/lib/updateCheck";
@@ -217,7 +218,7 @@ export function ModernSettingsView({
             statusText: settings.rolloverHour ? `${settings.rolloverHour}:00 AM (Night Owl)` : "Midnight",
             keywords: ["preferences", "notifications", "reminders", "time", "rollover", "night owl", "language", "circadian", "completed habits", "hide completed", "planner", "tasks", "week start", "calendar", "focus goal", "timer", "quiet hours", "silence reminders"],
           },
-          { id: "widgets", section: "widgets", title: "Home-screen Widgets", subtitle: "Check in and view progress from your launcher", icon: Smartphone, keywords: ["widget", "home screen", "launcher"] },
+          ...(!isTauriDesktop() ? [{ id: "widgets", section: "widgets" as const, title: "Home-screen Widgets", subtitle: "Check in and view progress from your launcher", icon: Smartphone, keywords: ["widget", "home screen", "launcher"] }] : []),
           ...(onOpenAppLock
             ? [
                 {
@@ -235,7 +236,7 @@ export function ModernSettingsView({
         ],
       },
       {
-        title: "Data & Sovereignty",
+        title: "Data & Backups",
         description: "100% offline-first storage, 5-format exports, and device syncing",
         items: [
           {
@@ -252,8 +253,8 @@ export function ModernSettingsView({
                 {
                   id: "airGapped",
                   section: null as ActiveSection,
-                  title: "Air-Gapped QR Transfer",
-                  subtitle: "Transfer encrypted records peer-to-peer with zero network access",
+                  title: "Transfer using QR codes",
+                  subtitle: "Move an encrypted backup using QR codes",
                   icon: QrCode,
                   statusText: "Offline QR",
                   keywords: ["qr", "sync", "air-gapped", "transfer", "offline", "camera"],
@@ -266,8 +267,8 @@ export function ModernSettingsView({
                 {
                   id: "vaultSync",
                   section: null as ActiveSection,
-                  title: "Encrypted Peer Vault Sync",
-                  subtitle: "Set-union conflict-free multi-device synchronization",
+                  title: "Transfer an encrypted backup",
+                  subtitle: "Export and import an encrypted file between devices",
                   icon: Sparkles,
                   statusText: "AES-GCM",
                   keywords: ["vault", "peer", "sync", "aes", "encryption", "crdt"],
@@ -1098,7 +1099,7 @@ export function ModernSettingsView({
                   {permission === "granted" ? "Notifications are allowed on this device."
                     : permission === "denied" ? "Notifications are blocked. Allow them in Android app settings."
                     : permission === "prompt" ? "Android will ask for permission before sending a test."
-                    : permission === "unavailable" ? "Device notifications are available in the installed app."
+                    : permission === "unavailable" ? "Reminders are available in the installed Android app. Desktop background reminders are not supported yet."
                     : "Checking notification permission?"}
                 </p>
               </div>

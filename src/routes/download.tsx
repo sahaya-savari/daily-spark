@@ -73,6 +73,11 @@ function Download() {
           <h2 id="platforms-title" className="sr-only">Choose your platform</h2>
           <PlatformDownloadGrid />
         </section>
+        <section className="mt-8 rounded-2xl border border-border bg-surface p-5 sm:p-6">
+          <h2 className="text-lg font-semibold">Already have a streak to bring with you?</h2>
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Create a backup from your streak names and completed days, then import it in the app.</p>
+          <a href={`${SITE.basePath}backup-creator/`} className="mt-3 inline-flex min-h-11 items-center font-semibold text-ember">Open Streak Backup Creator</a>
+        </section>
 
         {/* Primary install card */}
         <section className="glass-panel glass-sheen mt-8 rounded-3xl p-6 sm:p-9 border border-white/10">

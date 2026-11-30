@@ -143,10 +143,10 @@ export function SiteHeader({ sticky = true }: { sticky?: boolean } = {}) {
         <Link
           to="/"
           aria-label="Daily Spark home"
-          className="group flex min-h-11 items-center gap-2.5 rounded-full px-1 transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember shrink-0"
+          className="group flex min-w-0 min-h-11 items-center gap-2.5 rounded-full px-1 transition-opacity hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
         >
           <SparkMark className="size-5 sm:size-6 shrink-0 transition-transform duration-200 group-hover:scale-105" />
-          <span className="font-display text-[17px] sm:text-[19px] font-bold tracking-tight text-foreground whitespace-nowrap leading-none pt-0.5">
+          <span className="min-w-0 break-words font-display text-[17px] sm:text-[19px] font-bold tracking-tight text-foreground leading-tight pt-0.5">
             Daily Spark
           </span>
         </Link>
@@ -374,7 +374,7 @@ export function ThemeSelector({ className = "" }: { className?: string }) {
   return (
     <div className={`flex flex-wrap items-center justify-center gap-2 ${className}`.trim()}>
       <span className="text-xs font-mono text-[#737B8C]">Theme:</span>
-      <div className="inline-flex items-center gap-1.5 rounded-full border border-[#262A34] bg-[#111318] p-1">
+      <div className="inline-flex max-w-full flex-wrap justify-center items-center gap-1.5 rounded-2xl border border-[#262A34] bg-[#111318] p-1">
         {THEME_OPTIONS.map(({ mode, label, dotColor, activeBorder }) => (
           <button
             key={mode}

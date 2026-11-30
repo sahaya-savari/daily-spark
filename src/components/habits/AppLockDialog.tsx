@@ -147,7 +147,7 @@ export function AppLockDialog({ open, onOpenChange, inline = false }: AppLockDia
           <Description className="text-muted-foreground text-sm">
             {isLocked
               ? "Authenticate with biometrics or enter your 4-digit PIN."
-              : "Protect habits and private notes with biometrics and 4-digit PIN."}
+              : "Limit access inside the app with biometrics and a 4-digit PIN. App Lock does not encrypt saved records; use an encrypted backup when exporting sensitive data."}
           </Description>
         </DialogHeader>
 
