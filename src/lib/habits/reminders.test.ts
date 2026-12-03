@@ -33,4 +33,21 @@ describe("dated reminders", () => {
     expect(buildReminderSchedule([habit], options, evening)[0].extra.day).toBe("2026-11-23");
     expect(buildReminderSchedule([habit], { ...options, quietHoursEnabled: true }, evening)).toEqual([]);
   });
+
+  it("uses branded habit reminders and safe actions for each tracking type", () => {
+    const boolean = buildReminderSchedule([habit], settings, now)[0];
+    expect(boolean).toMatchObject({title:"Walk", iconColor:"#EC894C", largeIcon:"ic_reminder_brand", actionTypeId:"daily-spark-reminder"});
+    for (const kind of ["quantitative", "avoid"] as const) {
+      expect(buildReminderSchedule([{...habit,kind}], settings, now)[0].actionTypeId).toBe("daily-spark-snooze");
+    }
+  });
+
+  it("schedules a snooze at its stored time without bringing back earlier reminders", () => {
+    const snoozedUntil=now.getTime()+5*60*1000;
+    const pending=buildReminderSchedule([{...habit,snoozedUntil}], settings, now);
+    expect(pending[0].schedule?.at?.getTime()).toBe(snoozedUntil);
+    expect(pending[0].body).toContain("snooze is over");
+    expect(buildReminderSchedule([{...habit,snoozedUntil}], {...settings,respectDND:true}, now)[0].schedule?.allowWhileIdle).toBe(true);
+    expect(pending.filter(item=>item.schedule?.at?.getTime()===snoozedUntil)).toHaveLength(1);
+  });
 });

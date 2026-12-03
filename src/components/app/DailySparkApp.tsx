@@ -59,7 +59,7 @@ import { exportTextFile } from "@/lib/exportFile";
 
 import { useHabitStore, habitActions } from "@/lib/habits/store";
 import { useNotesStore, noteActions } from "@/lib/habits/notes";
-import { useAppLockStore, lockActions, getLockTimeoutMinutes, isLockEnabled as hasAppLock } from "@/lib/habits/lock";
+import { useAppLockStore, lockActions, getLockTimeoutMinutes } from "@/lib/habits/lock";
 import {
   todayKey,
   toKey,
@@ -285,6 +285,7 @@ export function DailySparkApp({
   const [progressSubTab, setProgressSubTab] = useState<"overview" | "calendar">("overview");
   const [historyDay, setHistoryDay] = useState<{ habitId: string; day: string } | null>(null);
   const [selectedHabit, setSelectedHabit] = useState<Habit | null>(null);
+  const [reminderActions, setReminderActions] = useState<{ habitId: string; day: string; at: number; action: "done" | "snooze" | "open" }[]>([]);
   const [selectedCollection, setSelectedCollection] = useState<HabitCollection | null>(null);
   const [runningCollection, setRunningCollection] = useState<HabitCollection | null>(null);
   const [isCollectionEditorOpen, setIsCollectionEditorOpen] = useState(false);
@@ -362,14 +363,24 @@ export function DailySparkApp({
   useEffect(() => {
     if (embedded || !Capacitor.isNativePlatform()) return;
     const listener = LocalNotifications.addListener("localNotificationActionPerformed", ({ actionId, notification }) => {
-      if (hasAppLock() || (actionId !== "done" && actionId !== "snooze")) return;
+      if (actionId !== "done" && actionId !== "snooze" && actionId !== "open" && actionId !== "tap") return;
       const { habitId, day, at } = notification.extra ?? {};
       if (typeof habitId === "string" && typeof day === "string" && typeof at === "number") {
-        habitActions.handleReminderAction(habitId, day, at, actionId);
+        setReminderActions(current => [...current, { habitId, day, at, action: actionId === "tap" ? "open" : actionId }]);
       }
     });
     return () => { void listener.then((handle) => handle.remove()).catch(() => {}); };
   }, [embedded]);
+  useEffect(() => {
+    if (isLocked || !reminderActions.length) return;
+    for (const { habitId, day, at, action } of reminderActions) {
+      if (action === "open") {
+        const habit = habits.find(item => item.id === habitId && !item.archivedAt);
+        if (habit && day === today) setSelectedHabit(habit);
+      } else habitActions.handleReminderAction(habitId, day, at, action);
+    }
+    setReminderActions([]);
+  }, [isLocked, reminderActions, habits, today]);
   useEffect(() => {
     if (embedded || !Capacitor.isNativePlatform() || isLocked) return;
     let busy = false;
@@ -871,7 +882,7 @@ export function DailySparkApp({
     <div
       className={cn(
         "relative w-full bg-background bg-dots font-app text-[14px] leading-[1.45] text-foreground flex flex-col justify-between selection:bg-ember/30",
-        embedded ? "h-[844px] overflow-hidden select-none" : "min-h-screen flex flex-col md:flex-row pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] md:pb-0"
+        embedded ? "h-[844px] overflow-hidden select-none" : "spark-workspace min-h-screen flex flex-col md:flex-row pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] md:pb-0"
       )}
     >
       {/* Screen reader live notification region for accessibility */}
@@ -1073,7 +1084,7 @@ export function DailySparkApp({
       <header
         className={cn(
           "sticky top-0 z-30 border-b border-border/40 bg-surface/85 backdrop-blur-md shrink-0 px-4", !embedded && "md:hidden",
-          embedded ? "h-12" : "pt-[env(safe-area-inset-top,0px)]"
+          embedded ? "h-12" : "spark-workspace-header pt-[env(safe-area-inset-top,0px)]"
         )}
       >
         <div className={cn("mx-auto flex w-full max-w-lg items-center justify-between", embedded ? "h-full" : "min-h-14 gap-2 py-2")}>
@@ -1156,14 +1167,14 @@ export function DailySparkApp({
             {/* Primary / Habits Column */}
             <div className={cn("space-y-4", !embedded && "lg:col-span-7 xl:col-span-8 lg:space-y-5", !embedded && !showTodaySideColumn && "mx-auto w-full max-w-3xl")}>
               {/* Today Header */}
-              <div className="flex items-end justify-between gap-3">
-                <div>
+              <div className={cn("flex items-end justify-between gap-3", !embedded && "spark-today-overview flex-wrap")}>
+                <div className="min-w-0">
                   <p className="text-[20px] font-extrabold tracking-tight">
                     {formatDisplayDate(today)}
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">{todayCompletedCount} of {scheduledTodayHabits.length} completed</p>
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex shrink-0 items-center gap-1">
                   <button
                     type="button"
                     onClick={() => setTodayFocus(!todayFocus)}
@@ -1183,8 +1194,12 @@ export function DailySparkApp({
                 </div>
               </div>
 
+              {!embedded && scheduledTodayHabits.length > 0 && (
+                <progress className="spark-today-progress" aria-label="Today's habit progress" max={scheduledTodayHabits.length} value={todayCompletedCount} />
+              )}
+
               {/* Next Up Hero Card */}
-              {settings.todayShowNextUp !== false && <div className="relative overflow-hidden rounded-3xl border border-border/40 bg-surface p-5 shadow-sm">
+              {settings.todayShowNextUp !== false && <div className={cn("relative overflow-hidden rounded-3xl border border-border/40 bg-surface p-5 shadow-sm", !embedded && "spark-next-up")}>
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     <p className="kicker">{nextHabit ? "Next up" : "Daily status"}</p>

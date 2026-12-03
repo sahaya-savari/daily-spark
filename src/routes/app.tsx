@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { StandaloneApp } from "@/components/app/StandaloneApp";
+import "./app-layout.css";
 
 export const Route = createFileRoute("/app")({
   head: () => ({

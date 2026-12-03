@@ -39,7 +39,7 @@ import {
 import { AppearanceSwitcher } from "@/components/habits/AppearanceSwitcher";
 import { useHabitStore, habitActions } from "@/lib/habits/store";
 import { THEME_CONFIGS, getStoredTheme } from "@/lib/habits/appearance";
-import { notificationPermissionStatus, sendTestHabitNotification } from "@/lib/habits/reminders";
+import { notificationPermissionStatus, sendTestHabitNotification, preciseReminderStatus, openPreciseReminderSettings, reconcileNativeReminders } from "@/lib/habits/reminders";
 import { SITE } from "@/lib/site";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -141,7 +141,7 @@ export function ModernSettingsView({
     document.addEventListener("daily-spark-back", goBack);
     return () => document.removeEventListener("daily-spark-back", goBack);
   }, [category]);
-  const { settings } = useHabitStore();
+  const { settings, habits } = useHabitStore();
   const [activeSection, setActiveSection] = useState<ActiveSection>(null);
   const [profile, updateProfile] = useAvatarProfile();
   const [isEditingProfile, setIsEditingProfile] = useState(false);
@@ -346,11 +346,13 @@ export function ModernSettingsView({
 
   const [testNotificationStatus, setTestNotificationStatus] = useState<string | null>(null);
   const [permission, setPermission] = useState<Awaited<ReturnType<typeof notificationPermissionStatus>>>();
+  const [preciseTiming, setPreciseTiming] = useState<Awaited<ReturnType<typeof preciseReminderStatus>>>();
   useEffect(() => {
     if (activeSection !== "preferences") return;
     let cancelled = false;
     const refresh = () => {
       void notificationPermissionStatus().then((value) => { if (!cancelled) setPermission(value); });
+      void preciseReminderStatus().then((value) => { if (!cancelled) setPreciseTiming(value); });
     };
     refresh();
     document.addEventListener("visibilitychange", refresh);
@@ -1114,6 +1116,15 @@ export function ModernSettingsView({
                 {testNotificationStatus || "Send Test"}
               </Button>
             </div>
+
+            {preciseTiming && preciseTiming !== "unavailable" && <div className="space-y-3 rounded-2xl border border-white/5 bg-surface-2 p-3.5">
+              <p className="text-sm font-semibold">Precise reminder timing</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">{preciseTiming === "granted" ? "Precise timing is allowed. Quiet hours and Do Not Disturb still apply." : "Android may delay reminders and snoozes. Allow alarms and reminders for more accurate timing, including while the screen is off."}</p>
+              <Button type="button" variant="outline" className="min-h-11 h-auto whitespace-normal rounded-xl text-xs max-sm:w-full" onClick={async()=>{
+                try { await openPreciseReminderSettings(); setPreciseTiming(await preciseReminderStatus()); await reconcileNativeReminders(habits, settings); }
+                catch { setTestNotificationStatus("Could not open timing settings. Try again."); }
+              }}>Timing settings</Button>
+            </div>}
 
             {/* Directive 4: Realigned Day Rollover (Night Owl) */}
             <div className="flex min-w-0 items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface-2 border border-white/5 max-sm:flex-col max-sm:items-stretch">

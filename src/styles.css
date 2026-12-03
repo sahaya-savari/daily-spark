@@ -895,3 +895,65 @@
   .desktop-rail[data-rail-state="auto"] .nav-copy { display: none; }
   .desktop-rail[data-rail-state="auto"] nav button { justify-content: center; padding-inline: 0; }
 }
+
+/* Workspace surfaces use theme colors. Blur is confined to navigation chrome. */
+.spark-workspace {
+  background-image: radial-gradient(ellipse at 16% 0%, color-mix(in srgb, var(--ember) 15%, transparent), transparent 32rem);
+}
+.spark-workspace-header {
+  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  backdrop-filter: blur(14px) saturate(130%);
+  -webkit-backdrop-filter: blur(14px) saturate(130%);
+}
+.spark-floating-nav {
+  border-radius: 1.55rem;
+  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  box-shadow: 0 12px 30px #0004, inset 0 1px 0 color-mix(in srgb, var(--foreground) 10%, transparent);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+}
+.spark-floating-create {
+  translate: 0 -0.45rem;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--ember) 80%, #fff), var(--ember) 60%, color-mix(in srgb, var(--ember) 82%, #000));
+  box-shadow: 0 5px 16px color-mix(in srgb, var(--ember) 36%, transparent);
+  color: #17100c;
+}
+.spark-floating-create svg { color: inherit; }
+.spark-today-overview { align-items: center; }
+.spark-today-overview > div:first-child { flex: 1 1 10rem; }
+.spark-today-progress {
+  display: block;
+  width: 100%;
+  height: 0.35rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  appearance: none;
+  background: var(--surface-2);
+  color: var(--ember);
+  margin-block-start: 0.7rem;
+}
+.spark-today-progress::-webkit-progress-bar { background: var(--surface-2); }
+.spark-today-progress::-webkit-progress-value { background: var(--ember); border-radius: 999px; }
+.spark-today-progress::-moz-progress-bar { background: var(--ember); border-radius: 999px; }
+.spark-next-up {
+  background: linear-gradient(130deg, color-mix(in srgb, var(--ember) 13%, var(--surface)), var(--surface) 72%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--foreground) 8%, transparent), 0 12px 28px #0002;
+}
+@media (min-width: 768px) {
+  .spark-workspace > .desktop-rail {
+    top: 0.75rem;
+    height: calc(100dvh - 1.5rem);
+    margin: 0.75rem 0 0.75rem 0.75rem;
+    border: 1px solid var(--glass-line);
+    border-radius: 1.45rem;
+    background: var(--surface);
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    box-shadow: 0 12px 28px #0002;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .spark-workspace-header, .spark-floating-nav { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}

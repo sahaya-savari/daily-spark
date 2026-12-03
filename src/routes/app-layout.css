@@ -1,0 +1,6 @@
+/* The website Home action shares the rail's brand row on desktop. */
+.spark-workspace .desktop-rail div:has(> a[aria-label="Exit to Home"]) > div > .nav-copy > span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.1;
+}

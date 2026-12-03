@@ -1,10 +1,10 @@
 # Fresh v1.0.1 candidate - not published
 
-This document is the current release procedure. Older roadmap claims are historical. The owner has prohibited pushes, deployments, public deletions and tag replacement until a new explicit instruction.
+This document is the current release procedure. Older roadmap claims are historical. Source changes are authorized to be pushed to GitHub and GitLab; deployments, release publication, public deletions and tag replacement are not authorized.
 
 ## Product version and internal build
 
-`package.json` is the public product-version source. `release.config.json` carries the independent, monotonic internal build. Current candidate: **1.0.1 / 100004**. Run `npm run sync-version` to synchronize Android and Tauri/Cargo versions. Do not derive versionCode from the public version again.
+`package.json` is the public product-version source. `release.config.json` carries the independent, monotonic internal build. Current local notification-update candidate: **1.0.1 / 100007**. This follow-up is not published; existing public build100004 assets are unchanged. Device verification in `docs/NOTIFICATION_VERIFICATION.md` covers build100006, not this candidate. Run `npm run sync-version` to synchronize Android and Tauri/Cargo versions. Do not derive versionCode from the public version again.
 
 Android application ID and existing signing keys are unchanged. Tauri identifier and profile locations are unchanged. Windows explicitly permits the public-version downgrade; actual in-place upgrade still needs verification. Mac/Linux package replacement must be tested with exported backups before claiming upgrade safety.
 

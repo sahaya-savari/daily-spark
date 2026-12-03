@@ -27,6 +27,7 @@ import { mergeVaultHabits } from "./vaultSync";
 import { syncWidgetData } from "./widgetBridge";
 import {
   reconcileNativeReminders,
+  REMINDER_SNOOZE_MINUTES,
   requestNotificationPermission,
 } from "./reminders";
 import { DEFAULT_SETTINGS, type Habit, type HabitCollection, type HabitSettings, type HabitSchedule, type FocusSession, type StandaloneNote, type PlannerTask } from "./types";
@@ -430,16 +431,17 @@ export const habitActions = {
     mapHabit(id, (h) => applyGrace(h, type, today));
   },
   handleReminderAction(id: string, day: string, at: number, action: "done" | "snooze") {
+    load();
     const today = currentHabitDay();
     const habit = state.habits.find((item) => item.id === id);
-    if (!habit || habit.archivedAt || habit.isPaused || day !== today || !Number.isFinite(at)) return;
+    if (!habit || habit.archivedAt || habit.isPaused || day !== today || !Number.isFinite(at) || at > Date.now() || !isHabitDueToday(habit, day)) return;
     const last = typeof habit.lastReminderActionAt === "number" ? habit.lastReminderActionAt : 0;
     if (at <= last) return;
     if (action === "done" && habit.kind && habit.kind !== "boolean") return;
     mapHabit(id, (item) => {
       const next = { ...item, lastReminderActionAt: at };
       return action === "done" ? completeToday({ ...next, snoozedUntil: undefined }, day) : {
-        ...next, snoozedUntil: Date.now() + 10 * 60 * 1000,
+        ...next, snoozedUntil: Date.now() + REMINDER_SNOOZE_MINUTES * 60 * 1000,
       };
     });
   },

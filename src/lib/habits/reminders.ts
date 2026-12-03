@@ -8,6 +8,8 @@ import type { Habit, HabitSettings } from "./types";
 export const NOTIFICATION_CHANNEL_ID = "daily_spark_reminders";
 export const REMINDER_ACTIONS = "daily-spark-reminder";
 const SNOOZE_ACTIONS = "daily-spark-snooze";
+export const REMINDER_SNOOZE_MINUTES = 5;
+const REMINDER_APPEARANCE = { smallIcon: "ic_notification_icon", largeIcon: "ic_reminder_brand", iconColor: "#EC894C" };
 export const HABIT_NOTIFICATION_ID_START = 1000;
 const HABIT_NOTIFICATION_ID_END = 1999;
 
@@ -26,8 +28,8 @@ export async function initNotificationChannel(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   try {
     await LocalNotifications.registerActionTypes({ types: [
-      { id: REMINDER_ACTIONS, actions: [{ id: "done", title: "Done", foreground: true }, { id: "snooze", title: "Snooze 10 min", foreground: true }] },
-      { id: SNOOZE_ACTIONS, actions: [{ id: "snooze", title: "Snooze 10 min", foreground: true }] },
+      { id: REMINDER_ACTIONS, actions: [{ id: "done", title: "✓ Complete", foreground: true }, { id: "snooze", title: "Snooze 5 min", foreground: true }] },
+      { id: SNOOZE_ACTIONS, actions: [{ id: "open", title: "Open habit", foreground: true }, { id: "snooze", title: "Snooze 5 min", foreground: true }] },
     ] });
     await LocalNotifications.createChannel({
       id: NOTIFICATION_CHANNEL_ID,
@@ -68,6 +70,16 @@ export async function requestNotificationPermission(): Promise<boolean> {
   }
 }
 
+export async function preciseReminderStatus(): Promise<"granted" | "denied" | "unavailable"> {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return "unavailable";
+  try { return (await LocalNotifications.checkExactNotificationSetting()).exact_alarm === "granted" ? "granted" : "denied"; }
+  catch { return "unavailable"; }
+}
+
+export async function openPreciseReminderSettings(): Promise<void> {
+  if (Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android") await LocalNotifications.changeExactNotificationSetting();
+}
+
 function clockMinutes(value: string): number | null {
   if (!/^\d{2}:\d{2}$/.test(value)) return null;
   const [hours, minutes] = value.split(":").map(Number);
@@ -97,11 +109,12 @@ export function buildReminderSchedule(habits: Habit[], settings: HabitSettings, 
       for (const [trigger, isPreReminder] of [[at, false], [new Date(at.getTime() - offset * 60000), true]] as const) {
         if ((isPreReminder && offset === 0) || trigger <= now || (habit.snoozedUntil && trigger.getTime() < habit.snoozedUntil) || inQuietHours(trigger)) continue;
         candidates.push({
-          title: isPreReminder ? "Upcoming habit" : "Daily Spark",
-          body: isPreReminder ? `${habit.name} starts in ${offset} minutes.` : `Time for ${habit.name}.`,
+          title: habit.name,
+          body: isPreReminder ? `Coming up in ${offset} minutes. Make a little time for yourself.` : "A small step today. Ready when you are.",
           channelId: NOTIFICATION_CHANNEL_ID,
-          schedule: { at: trigger, allowWhileIdle: !settings.respectDND },
-          smallIcon: "ic_notification_icon",
+          // Waking for delivery does not bypass DND; the channel never bypasses DND.
+          schedule: { at: trigger, allowWhileIdle: true },
+          ...REMINDER_APPEARANCE,
           actionTypeId: !habit.kind || habit.kind === "boolean" ? REMINDER_ACTIONS : SNOOZE_ACTIONS,
           extra: { habitId: habit.id, day, at: trigger.getTime() },
         });
@@ -117,8 +130,8 @@ export function buildReminderSchedule(habits: Habit[], settings: HabitSettings, 
     if (settings.muteCompletedReminders && habit.kind !== "avoid" && isDoneOn(habit, day)) continue;
     if (candidates.some((candidate) => candidate.extra?.habitId === habit.id && candidate.schedule?.at?.getTime() === at.getTime())) continue;
     candidates.push({
-      title: "Daily Spark", body: `Time for ${habit.name}.`, channelId: NOTIFICATION_CHANNEL_ID,
-      schedule: { at, allowWhileIdle: !settings.respectDND }, smallIcon: "ic_notification_icon",
+      title: habit.name, body: "Your snooze is over. Ready for a small step?", channelId: NOTIFICATION_CHANNEL_ID,
+      schedule: { at, allowWhileIdle: true }, ...REMINDER_APPEARANCE,
       actionTypeId: !habit.kind || habit.kind === "boolean" ? REMINDER_ACTIONS : SNOOZE_ACTIONS,
       extra: { habitId: habit.id, day, at: at.getTime() },
     });
@@ -169,7 +182,7 @@ export async function sendTestHabitNotification(): Promise<boolean> {
       body: "Notifications are working. Your reminder is ready.",
       channelId: NOTIFICATION_CHANNEL_ID,
       schedule: { at: new Date(Date.now() + 1500), allowWhileIdle: true },
-      smallIcon: "ic_notification_icon",
+      ...REMINDER_APPEARANCE,
     }],
   });
   return true;
