@@ -331,6 +331,8 @@ export type EmptyStateProps = Omit<ComponentProps<"div">, "title" | "color"> & {
   action?: ReactNode;
   /** The dithered object above the text: an open box, a magnifier, a folder or a ringed planet. Default `"box"`. */
   illustration?: EmptyStateIllustration;
+  /** A compact symbol for app screens that need less decoration. */
+  icon?: ReactNode;
   /** Colour of the illustration: a palette name or any CSS colour. Default `"ink"`. */
   color?: DitherColor;
   /** Threshold matrix: `bayer4` for crisp steps, `bayer8` for finer ones, `blue-noise` for grain. Default `"bayer4"`. */
@@ -350,6 +352,7 @@ export const EmptyState = ({
   description,
   action,
   illustration = "box",
+  icon,
   color = "ink",
   matrix = "bayer4",
   animate = true,
@@ -361,19 +364,22 @@ export const EmptyState = ({
     data-slot="empty-state"
     data-illustration={illustration}
     className={cn(
-      "flex flex-col items-center px-6 py-10 text-center",
+      "flex flex-col items-center px-6 text-center",
+      icon ? "py-6" : "py-10",
       className
     )}
     {...props}
   >
-    <div className="relative aspect-[112/72] w-full max-w-[336px]">
+    {icon ? <div aria-hidden="true" className="grid size-12 place-items-center rounded-xl bg-surface-2 text-muted-foreground">
+      {icon}
+    </div> : <div className="relative aspect-[112/72] w-full max-w-[336px]">
       <Scene
         illustration={illustration}
         matrix={matrix}
         color={color}
         animate={animate}
       />
-    </div>
+    </div>}
     <div className="mt-3 flex max-w-sm flex-col gap-1.5">
       <Heading className="text-base font-semibold tracking-tight text-balance">
         {title}

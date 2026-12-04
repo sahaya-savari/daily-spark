@@ -13,6 +13,7 @@ import { addDays } from "@/lib/habits/dates";
 import { hapticEngine } from "@/lib/habits/haptics";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { ChevronDown, PencilLine } from "lucide-react";
 import { HabitScheduleEditor } from "./HabitScheduleEditor";
 const triggerLightHaptic = () => hapticEngine.tickTap();
 
@@ -97,6 +98,7 @@ export function HabitDetails({
       emoji: emojiForIcon(editIcon),
       color: editColor,
     });
+    toast.success("Habit details saved");
   };
 
   const handleTogglePause = () => {
@@ -130,36 +132,58 @@ export function HabitDetails({
         </div>
       </DialogHeader>
 
-      <details className="rounded-2xl border border-border/40 bg-surface-2/60 p-3">
-        <summary className="cursor-pointer text-xs font-bold text-ember">Edit name, icon &amp; color</summary>
-        <div className="mt-3 space-y-3">
-          <Input
-            value={editName}
-            onChange={(event) => setEditName(event.target.value)}
-            maxLength={80}
-            aria-label="Habit name"
-            className="bg-surface"
-          />
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-1">
-            {HABIT_ICONS.map(({ key, label, Icon }) => (
-              <button key={key} type="button" title={label} aria-label={label}
-                aria-pressed={editIcon === key} onClick={() => setEditIcon(key)}
-                className="grid min-h-11 place-items-center rounded-lg aria-pressed:bg-surface aria-pressed:ring-2 aria-pressed:ring-ember"
-                style={{ color: COLOR_SWATCH[editColor] }}>
-                <Icon />
-              </button>
-            ))}
+      <details className="group overflow-hidden rounded-2xl border border-border/50 bg-surface-2/50 transition-colors open:border-ember/35">
+        <summary className="flex min-h-[68px] cursor-pointer list-none items-center gap-3 p-3 [&::-webkit-details-marker]:hidden">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-ember/20 bg-ember-soft text-ember">
+            <PencilLine aria-hidden="true" className="size-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-foreground">Habit identity</span>
+            <span className="block truncate text-xs text-muted-foreground">Name, icon and color</span>
+          </span>
+          <span className="text-xs font-semibold text-ember">Edit</span>
+          <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="space-y-4 border-t border-border/40 p-3">
+          <label className="block space-y-1.5">
+            <span className="text-xs font-semibold text-muted-foreground">Habit name</span>
+            <Input
+              value={editName}
+              onChange={(event) => setEditName(event.target.value)}
+              maxLength={80}
+              aria-label="Habit name"
+              className="bg-surface"
+            />
+          </label>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-muted-foreground">Icon</span>
+              <span className="text-xs text-muted-foreground">{HABIT_ICONS.find(item => item.key === editIcon)?.label}</span>
+            </div>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-1">
+              {HABIT_ICONS.map(({ key, label, Icon }) => (
+                <button key={key} type="button" title={label} aria-label={label}
+                  aria-pressed={editIcon === key} onClick={() => setEditIcon(key)}
+                  className="grid min-h-11 min-w-11 place-items-center rounded-lg transition-colors hover:bg-surface aria-pressed:bg-surface aria-pressed:ring-2 aria-pressed:ring-ember focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
+                  style={{ color: COLOR_SWATCH[editColor] }}>
+                  <Icon aria-hidden="true" />
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {COLOR_OPTIONS.map((option) => (
-              <button key={option.value} type="button" title={option.name}
-                aria-label={`Color ${option.name}`} aria-pressed={editColor === option.value}
-                onClick={() => setEditColor(option.value)}
-                className="size-11 rounded-full border-2 border-transparent aria-pressed:border-white aria-pressed:ring-2 aria-pressed:ring-ember"
-                style={{ backgroundColor: COLOR_SWATCH[option.value] }} />
-            ))}
+          <div className="space-y-2">
+            <span className="block text-xs font-semibold text-muted-foreground">Color</span>
+            <div className="flex flex-wrap gap-2">
+              {COLOR_OPTIONS.map((option) => (
+                <button key={option.value} type="button" title={option.name}
+                  aria-label={`Color ${option.name}`} aria-pressed={editColor === option.value}
+                  onClick={() => setEditColor(option.value)}
+                  className="size-11 rounded-full border-2 border-transparent transition-transform hover:scale-105 aria-pressed:border-white aria-pressed:ring-2 aria-pressed:ring-ember focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
+                  style={{ backgroundColor: COLOR_SWATCH[option.value] }} />
+              ))}
+            </div>
           </div>
-          <Button type="button" onClick={handleSaveIdentity} disabled={!editName.trim()} className="w-full">
+          <Button type="button" onClick={handleSaveIdentity} disabled={!editName.trim()} className="min-h-11 w-full">
             Save habit changes
           </Button>
         </div>

@@ -5,18 +5,17 @@ import { checkForNativeOrDesktopUpdate, getInstalledAppVersion, type AvailableUp
 import { AppLockDialog } from "@/components/habits/AppLockDialog";
 import { WidgetSettings } from "./WidgetSettings";
 import { FolderBackupSettings } from "./FolderBackupSettings";
-import { useEffect } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useAppLockStore } from "@/lib/habits/lock";
-import React, { useState, useRef, useMemo } from "react";
+import React, { useCallback, useState, useRef, useMemo, useEffect } from "react";
 import {
   Smartphone,
   Palette,
   Sliders,
   Database,
-  Heart,
   Info,
   ChevronRight,
+  ChevronDown,
   Pencil,
   Check,
   Download,
@@ -26,20 +25,22 @@ import {
   Sparkles,
   Bug,
   Github,
-  Star,
   Lock,
   QrCode,
   X,
   Search,
-  Bell,
-  Clock,
-  Shield,
-  ExternalLink,
 } from "lucide-react";
 import { AppearanceSwitcher } from "@/components/habits/AppearanceSwitcher";
 import { useHabitStore, habitActions } from "@/lib/habits/store";
 import { THEME_CONFIGS, getStoredTheme } from "@/lib/habits/appearance";
-import { notificationPermissionStatus, sendTestHabitNotification, preciseReminderStatus, openPreciseReminderSettings, reconcileNativeReminders } from "@/lib/habits/reminders";
+import {
+  getPendingHabitReminderStatus,
+  notificationPermissionStatus,
+  sendTestHabitNotification,
+  preciseReminderStatus,
+  openPreciseReminderSettings,
+  reconcileNativeReminders,
+} from "@/lib/habits/reminders";
 import { SITE } from "@/lib/site";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -85,10 +86,8 @@ export interface ModernSettingsViewProps {
 
 type ActiveSection =
   | "appearance"
-  | "appStyle"
   | "preferences"
   | "data"
-  | "support"
   | "widgets"
   | "about"
   | "privacyPolicy"
@@ -183,25 +182,17 @@ export function ModernSettingsView({
   const groups: SettingsGroup[] = useMemo(() => {
     return [
       {
-        title: "Appearance & Style",
-        description: "Visual theme, accent palette, and layout scaling",
+        title: "Appearance & App Style",
+        description: "Themes, typography, colors, and layout density",
         items: [
           {
             id: "appearance",
             section: "appearance",
-            title: "Appearance & Themes",
-            subtitle: "Palette mode, accent color, and circadian sunset warmth",
+            title: "Appearance & App Style",
+            subtitle: "Themes, typography, spacing, and icon styles",
             icon: Palette,
             statusText: currentThemeConfig.name,
-            keywords: ["theme", "appearance", "dark", "light", "colors", "circadian", "sunset", "palette", "mode", "warmth"],
-          },
-          {
-            id: "appStyle",
-            section: "appStyle",
-            title: "Typography & Density",
-            subtitle: "Font scales, layout spacing, and icon weights",
-            icon: Smartphone,
-            keywords: ["style", "typography", "font", "density", "icons", "size", "layout", "compact"],
+            keywords: ["theme", "appearance", "dark", "light", "colors", "circadian", "sunset", "palette", "mode", "warmth", "style", "typography", "font", "density", "icons", "size", "layout", "compact"],
           },
         ],
       },
@@ -212,7 +203,7 @@ export function ModernSettingsView({
           {
             id: "preferences",
             section: "preferences",
-            title: "Routine & Preferences",
+            title: embedded ? "Routine & Preferences" : "Preferences",
             subtitle: "Daily reminders, night owl rollover, and 10 languages",
             icon: Sliders,
             statusText: settings.rolloverHour ? `${settings.rolloverHour}:00 AM (Night Owl)` : "Midnight",
@@ -279,41 +270,62 @@ export function ModernSettingsView({
         ],
       },
       {
-        title: "About & Community",
-        description: "Free and open-source software, legal terms, and feedback",
+        title: "About & Support",
+        description: "App details, legal information, and community support",
         items: [
           {
             id: "about",
             section: "about",
-            title: "About Daily Spark",
-            subtitle: `${getInstalledAppVersion()} • 100% offline, MIT licensed, privacy guarantee`,
+            title: "About & Support",
+            subtitle: `${getInstalledAppVersion()} • app details, help, and community`,
             icon: Info,
             statusText: getInstalledAppVersion(),
-            keywords: ["about", "widget", "home screen", "version", "license", "privacy", "terms", "mit", "author", "guarantee"],
-          },
-          {
-            id: "support",
-            section: "support",
-            title: "Support & Community",
-            subtitle: "Source repository, issue reporting, and feedback",
-            icon: Heart,
-            statusText: "Open Source",
-            keywords: ["support", "github", "issues", "bug", "star", "community", "contribute"],
+            keywords: ["about", "support", "community", "github", "issues", "bug", "star", "contribute", "version", "license", "privacy", "terms", "mit", "author"],
           },
         ],
       },
     ];
-  }, [currentThemeConfig.name, settings.rolloverHour, onOpenAppLock, onOpenAirGapped, onOpenVaultSync, lockEnabled]);
+  }, [currentThemeConfig.name, settings.rolloverHour, onOpenAppLock, onOpenAirGapped, onOpenVaultSync, lockEnabled, embedded]);
 
   const categories = [
-    { title: "Appearance", icon: Palette, ids: ["appearance", "appStyle"] },
-    { title: "Preferences", icon: Sliders, ids: ["preferences"] },
-    { title: "Privacy & Security", icon: Lock, ids: ["appLock"] },
-    { title: "Home-screen Widgets", icon: Smartphone, ids: ["widgets"] },
-    { title: "Data & Backups", icon: Database, ids: ["data"] },
-    { title: "Device Transfer", icon: QrCode, ids: ["airGapped", "vaultSync"] },
-    { title: "About & Support", icon: Info, ids: ["about", "support"] },
+    { title: "Appearance", subtitle: "Theme, text, and spacing", icon: Palette, ids: ["appearance"] },
+    { title: "Preferences", subtitle: "Reminders, calendar, and language", icon: Sliders, ids: ["preferences"] },
+    { title: "Privacy & Security", subtitle: "App lock and privacy controls", icon: Lock, ids: ["appLock"] },
+    { title: "Home-screen Widgets", subtitle: "Quick access from your launcher", icon: Smartphone, ids: ["widgets"] },
+    { title: "Data & Backups", subtitle: "Export, restore, and manage local data", icon: Database, ids: ["data"] },
+    { title: "Device Transfer", subtitle: "Move encrypted backups between devices", icon: QrCode, ids: ["airGapped", "vaultSync"] },
+    { title: "About & Support", subtitle: "Version, help, and feedback", icon: Info, ids: ["about"] },
   ].filter((entry) => groups.some((group) => group.items.some((item) => entry.ids.includes(item.id))));
+  const openSettingsCategory = (title: string, triggerId: string) => {
+    returnTile.current = triggerId;
+    if (embedded) {
+      setCategory(title);
+      return;
+    }
+
+    const directSections: Record<string, ActiveSection> = {
+      Appearance: "appearance",
+      Preferences: "preferences",
+      "Home-screen Widgets": "widgets",
+      "Data & Backups": "data",
+      "About & Support": "about",
+    };
+    const section = directSections[title];
+    if (section) {
+      setCategory(null);
+      setActiveSection(section);
+    } else {
+      setCategory(title);
+    }
+  };
+  const closeActiveSection = () => {
+    setActiveSection(null);
+    if (!embedded) {
+      requestAnimationFrame(() => returnTile.current && document.getElementById(returnTile.current)?.focus());
+    }
+  };
+  const settingsDialogClass = (className: string) =>
+    cn(className, !embedded && "spark-settings-dialog");
   const categoryItems = category
     ? groups.flatMap((group) => group.items).filter((item) =>
         categories.find((entry) => entry.title === category)?.ids.includes(item.id))
@@ -347,20 +359,38 @@ export function ModernSettingsView({
   const [testNotificationStatus, setTestNotificationStatus] = useState<string | null>(null);
   const [permission, setPermission] = useState<Awaited<ReturnType<typeof notificationPermissionStatus>>>();
   const [preciseTiming, setPreciseTiming] = useState<Awaited<ReturnType<typeof preciseReminderStatus>>>();
+  const [pendingReminders, setPendingReminders] = useState<Awaited<ReturnType<typeof getPendingHabitReminderStatus>>>();
+  const [reminderDiagnosticsError, setReminderDiagnosticsError] = useState<string | null>(null);
+  const [refreshingReminderDiagnostics, setRefreshingReminderDiagnostics] = useState(false);
+  const refreshReminderDiagnostics = useCallback(async () => {
+    setRefreshingReminderDiagnostics(true);
+    setReminderDiagnosticsError(null);
+    setPendingReminders(undefined);
+    try {
+      const [permissionStatus, preciseStatus, pendingStatus] = await Promise.all([
+        notificationPermissionStatus(),
+        preciseReminderStatus(),
+        getPendingHabitReminderStatus(),
+      ]);
+      setPermission(permissionStatus);
+      setPreciseTiming(preciseStatus);
+      setPendingReminders(pendingStatus);
+    } catch (error) {
+      console.error("[settings] Failed to read pending reminder status:", error);
+      setReminderDiagnosticsError("Could not read the device's pending reminder schedule.");
+    } finally {
+      setRefreshingReminderDiagnostics(false);
+    }
+  }, []);
   useEffect(() => {
     if (activeSection !== "preferences") return;
-    let cancelled = false;
-    const refresh = () => {
-      void notificationPermissionStatus().then((value) => { if (!cancelled) setPermission(value); });
-      void preciseReminderStatus().then((value) => { if (!cancelled) setPreciseTiming(value); });
-    };
+    const refresh = () => { void refreshReminderDiagnostics(); };
     refresh();
     document.addEventListener("visibilitychange", refresh);
     return () => {
-      cancelled = true;
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [activeSection, settings.enabled]);
+  }, [activeSection, settings.enabled, refreshReminderDiagnostics]);
 
   const handleCustomImageUpload = async (
     e: React.ChangeEvent<HTMLInputElement>
@@ -411,7 +441,7 @@ export function ModernSettingsView({
   };
 
   return (
-    <div className={cn("w-full mx-auto px-1 sm:px-2 py-4 space-y-6", !embedded ? "max-w-xl lg:max-w-none lg:grid lg:grid-cols-12 lg:gap-8 lg:space-y-0" : "max-w-xl")}>
+    <div className={cn("w-full mx-auto px-1 sm:px-2 py-4 space-y-6", !embedded ? "spark-settings-view max-w-xl lg:max-w-none lg:grid lg:grid-cols-12 lg:gap-8 lg:space-y-0" : "max-w-xl")}>
       {/* Hidden file input for uploading custom avatar photo */}
       <input
         ref={fileInputRef}
@@ -507,23 +537,32 @@ export function ModernSettingsView({
         )}
         {!category && (
           <div className="space-y-3">
-            <h2 className="font-display text-2xl font-bold text-foreground">Settings</h2>
-            <button
-              type="button"
-              onClick={() => setActiveSection("appearance")}
-              className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 text-left hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ember"
-            >
-              <Palette className="size-5 shrink-0 text-ember" aria-hidden="true" />
-              <span className="min-w-0 flex-1 break-words font-semibold">App theme</span>
-              <span className="text-sm text-muted-foreground">{currentThemeConfig.name}</span>
-              <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            </button>
+            {embedded ? (
+              <>
+                <h2 className="font-display text-2xl font-bold text-foreground">Settings</h2>
+                <button
+                  type="button"
+                  onClick={() => setActiveSection("appearance")}
+                  className="flex min-h-14 w-full items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 text-left hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ember"
+                >
+                  <Palette className="size-5 shrink-0 text-ember" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 break-words font-semibold">App theme</span>
+                  <span className="text-sm text-muted-foreground">{currentThemeConfig.name}</span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </button>
+              </>
+            ) : (
+              <div>
+                <h2 className="font-display text-2xl font-bold text-foreground">Settings</h2>
+              </div>
+            )}
           </div>
         )}
         {/* Search Bar for Quick Navigation */}
         <div className="relative" hidden={Boolean(category)}>
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 size-4 text-faint" />
           <Input
+            id="settings-search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             aria-label="Search settings"
@@ -546,25 +585,37 @@ export function ModernSettingsView({
         {category === "Home-screen Widgets" && <WidgetSettings />}
         {/* Filtered Sections */}
         {!category && !searchQuery.trim() ? (
-          <div className={cn(
-            "grid gap-3",
-            "grid-cols-1",
-          )}>
-            {categories.map(({ title, icon: Icon }) => (
-              <button key={title} id={`settings-tile-${title.replace(/[^a-z]+/gi, "-").toLowerCase()}`} type="button" onClick={(event) => {
-                returnTile.current = event.currentTarget.id;
-                setCategory(title);
-              }} className={cn(
-                "flex min-h-14 min-w-0 gap-3 rounded-2xl border border-border bg-surface p-3 text-left hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ember sm:p-4",
-                "items-center",
-                currentThemeMode === "expressive" && "rounded-3xl bg-surface-2",
-              )}>
-                <Icon className="size-6 shrink-0 text-ember" aria-hidden="true" />
-                <span className="min-w-0 flex-1 break-words font-semibold leading-tight [overflow-wrap:anywhere]">{title}</span>
-                {<ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
-              </button>
-            ))}
-          </div>
+          embedded ? (
+            <div className="grid grid-cols-1 gap-3" aria-label="Settings sections">
+              {categories.map(({ title, icon: Icon }) => (
+                <button key={title} id={`settings-tile-${title.replace(/[^a-z]+/gi, "-").toLowerCase()}`} type="button" onClick={(event) => {
+                  openSettingsCategory(title, event.currentTarget.id);
+                }} className={cn(
+                  "flex min-h-14 min-w-0 items-center gap-3 rounded-2xl border border-border bg-surface p-3 text-left hover:bg-surface-2 focus-visible:ring-2 focus-visible:ring-ember sm:p-4",
+                  currentThemeMode === "expressive" && "rounded-3xl bg-surface-2",
+                )}>
+                  <Icon className="size-6 shrink-0 text-ember" aria-hidden="true" />
+                  <span className="min-w-0 flex-1 break-words font-semibold leading-tight [overflow-wrap:anywhere]">{title}</span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="spark-settings-directory" role="group" aria-label="Settings sections">
+              {categories.map(({ title, subtitle, icon: Icon }) => (
+                <button key={title} id={`settings-tile-${title.replace(/[^a-z]+/gi, "-").toLowerCase()}`} type="button" onClick={(event) => {
+                  openSettingsCategory(title, event.currentTarget.id);
+                }} className="spark-settings-row group">
+                  <span className="spark-settings-icon" aria-hidden="true"><Icon className="size-5" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block break-words text-sm font-semibold leading-tight text-foreground">{title}</span>
+                    <span className="mt-0.5 block break-words text-xs leading-snug text-muted-foreground">{subtitle}</span>
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-ember" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          )
         ) : !category && filteredGroups.length === 0 ? (
           <div className="p-8 text-center rounded-3xl border border-border/40 bg-surface/80 space-y-2">
             <p className="text-sm font-semibold text-foreground">No settings found</p>
@@ -609,6 +660,7 @@ export function ModernSettingsView({
                         if (item.action) {
                           item.action();
                         } else if (item.section) {
+                          returnTile.current = "settings-search";
                           setActiveSection(item.section);
                         }
                       }}
@@ -647,7 +699,7 @@ export function ModernSettingsView({
 
       {/* MODAL: Unified Profile & Avatar Customizer */}
       <Dialog open={isEditingProfile} onOpenChange={setIsEditingProfile}>
-        <DialogContent className="max-w-md rounded-3xl border border-white/10 bg-surface p-6 max-h-[90vh] overflow-y-auto space-y-5">
+        <DialogContent className={settingsDialogClass("max-w-md rounded-3xl border border-white/10 bg-surface p-6 max-h-[90vh] overflow-y-auto space-y-5")}>
           <DialogHeader>
             <DialogTitle className="font-display text-xl font-bold">Edit Profile &amp; Avatar</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -897,24 +949,20 @@ export function ModernSettingsView({
 
       {/* MODAL: Appearance & App Style Sub-Screen */}
       <Dialog
-        open={activeSection === "appearance" || activeSection === "appStyle"}
-        onOpenChange={(open) => !open && setActiveSection(null)}
+        open={activeSection === "appearance"}
+        onOpenChange={(open) => !open && closeActiveSection()}
       >
-        <DialogContent className="max-w-lg rounded-3xl border border-white/10 bg-surface p-6 max-h-[85vh] overflow-y-auto">
+        <DialogContent className={settingsDialogClass("max-w-lg rounded-3xl border border-white/10 bg-surface p-6 max-h-[85vh] overflow-y-auto")}>
           <DialogHeader>
-            <DialogTitle className="font-display text-xl font-bold">
-              {activeSection === "appStyle" ? "App Style" : "Appearance"}
-            </DialogTitle>
+            <DialogTitle className="font-display text-xl font-bold">Appearance</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              {activeSection === "appStyle"
-                ? "Configure typography, density, and icon preferences."
-                : "Select your theme palette and circadian night warmth glide."}
+              Choose a theme, then switch to App Style for typography, density, and icon preferences.
             </DialogDescription>
           </DialogHeader>
           <div className="pt-2">
             <AppearanceSwitcher
-              key={activeSection}
-              defaultTab={activeSection === "appStyle" ? "style" : "appearance"}
+              embedded={embedded}
+              defaultTab="appearance"
             />
           </div>
         </DialogContent>
@@ -923,13 +971,13 @@ export function ModernSettingsView({
       {/* MODAL: Preferences Sub-Screen */}
       <Dialog
         open={activeSection === "preferences"}
-        onOpenChange={(open) => !open && setActiveSection(null)}
+        onOpenChange={(open) => !open && closeActiveSection()}
       >
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-x-hidden overflow-y-auto rounded-3xl border border-white/10 bg-surface p-6 space-y-4">
+        <DialogContent className={settingsDialogClass("max-w-lg max-h-[85vh] overflow-x-hidden overflow-y-auto rounded-3xl border border-white/10 bg-surface p-6 space-y-4")}>
           <DialogHeader>
             <DialogTitle className="font-display text-xl font-bold">Preferences</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Configure daily behavior, internationalization, and privacy lock.
+              Manage reminders, the calendar, and your app language.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 pt-2">
@@ -1093,40 +1141,108 @@ export function ModernSettingsView({
               )}
             </div>
 
-            {/* Send Test Notification Button */}
-            <div className="flex min-w-0 items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface-2 border border-white/5 max-sm:flex-col max-sm:items-stretch">
-              <div className="min-w-0">
-                <p className="font-semibold text-sm">Test Notifications</p>
-                <p className="text-xs text-muted-foreground">
-                  {permission === "granted" ? "Notifications are allowed on this device."
-                    : permission === "denied" ? "Notifications are blocked. Allow them in Android app settings."
-                    : permission === "prompt" ? "Android will ask for permission before sending a test."
-                    : permission === "unavailable" ? "Reminders are available in the installed Android app. Desktop background reminders are not supported yet."
-                    : "Checking notification permission?"}
-                </p>
+            <details className="rounded-2xl border border-border/50 bg-surface-2/50 px-3.5">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember [&::-webkit-details-marker]:hidden">
+                Reminder troubleshooting
+                <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+              </summary>
+              <div className="space-y-3 pb-3.5">
+                <div className="flex min-w-0 items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface-2 border border-white/5 max-sm:flex-col max-sm:items-stretch">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-sm">Test notification</p>
+                    <p className="text-xs text-muted-foreground">
+                      {permission === "granted" ? "Notifications are allowed on this device."
+                        : permission === "denied" ? "Notifications are blocked. Allow them in Android app settings."
+                        : permission === "prompt" ? "Android will ask for permission before sending a test."
+                        : permission === "unavailable" ? "Reminders are available in the installed Android app. Desktop background reminders are not supported yet."
+                        : "Checking notification permission…"}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleSendTestNotification}
+                    disabled={permission === "unavailable" || testNotificationStatus === "Sending..."}
+                    className="h-11 rounded-xl border-white/10 text-xs font-semibold hover:bg-white/5 max-sm:w-full"
+                  >
+                    {testNotificationStatus || "Send Test"}
+                  </Button>
+                </div>
+
+                <section className="min-w-0 space-y-3 rounded-2xl border border-white/5 bg-surface-2 p-3.5" aria-label="Reminder diagnostics" aria-live="polite">
+                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-sm">Scheduled reminders</p>
+                      <p className="text-xs text-muted-foreground">
+                        {pendingReminders === undefined
+                          ? "Checking the device schedule…"
+                          : pendingReminders === null
+                            ? "Pending reminder details are available in the installed app."
+                            : pendingReminders.count === 0
+                              ? "No habit reminders are currently pending on the device."
+                              : `${pendingReminders.count} habit reminder${pendingReminders.count === 1 ? "" : "s"} currently pending on the device.`}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void refreshReminderDiagnostics()}
+                      disabled={refreshingReminderDiagnostics}
+                      className="min-h-11 rounded-xl text-xs max-sm:w-full"
+                    >
+                      {refreshingReminderDiagnostics ? "Refreshing…" : "Refresh status"}
+                    </Button>
+                  </div>
+                  {pendingReminders && pendingReminders.count > 0 && (
+                    pendingReminders.nextAt ? (
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        Next queued reminder: <span className="font-semibold text-foreground">
+                          {new Intl.DateTimeFormat(undefined, {
+                            weekday: "short",
+                            month: "short",
+                            day: "numeric",
+                            hour: "numeric",
+                            minute: "2-digit",
+                          }).format(pendingReminders.nextAt)}
+                        </span>
+                      </p>
+                    ) : (
+                      <p className="text-xs leading-relaxed text-muted-foreground">
+                        The device reports pending reminders, but no future scheduled time could be read.
+                      </p>
+                    )
+                  )}
+                  {reminderDiagnosticsError && (
+                    <p role="alert" className="text-xs leading-relaxed text-destructive">
+                      {reminderDiagnosticsError}
+                    </p>
+                  )}
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    Android may delay reminders and snoozes while the phone is idle.
+                  </p>
+                </section>
+
+                {preciseTiming && preciseTiming !== "unavailable" && <div className="space-y-3 rounded-2xl border border-white/5 bg-surface-2 p-3.5">
+                  <p className="text-sm font-semibold">Precise reminder timing</p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">{preciseTiming === "granted" ? "Precise timing is allowed. Quiet hours and Do Not Disturb still apply; Android's Doze delivery limit can still defer a 5-minute snooze." : "Android may delay reminders and snoozes. Allow alarms and reminders for more accurate timing, including while the screen is off. Doze may still defer alarms."}</p>
+                  <Button type="button" variant="outline" className="min-h-11 h-auto whitespace-normal rounded-xl text-xs max-sm:w-full" onClick={async()=>{
+                    try {
+                      await openPreciseReminderSettings();
+                      await reconcileNativeReminders(habits, settings);
+                      await refreshReminderDiagnostics();
+                    } catch (error) {
+                      console.error("[settings] Could not open precise reminder settings:", error);
+                      setTestNotificationStatus("Could not open timing settings. Try again.");
+                    }
+                  }}>Timing settings</Button>
+                </div>}
+
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleSendTestNotification}
-                disabled={permission === "unavailable" || testNotificationStatus === "Sending..."}
-                className="h-11 rounded-xl border-white/10 text-xs font-semibold hover:bg-white/5 max-sm:w-full"
-              >
-                {testNotificationStatus || "Send Test"}
-              </Button>
-            </div>
+            </details>
 
-            {preciseTiming && preciseTiming !== "unavailable" && <div className="space-y-3 rounded-2xl border border-white/5 bg-surface-2 p-3.5">
-              <p className="text-sm font-semibold">Precise reminder timing</p>
-              <p className="text-xs leading-relaxed text-muted-foreground">{preciseTiming === "granted" ? "Precise timing is allowed. Quiet hours and Do Not Disturb still apply." : "Android may delay reminders and snoozes. Allow alarms and reminders for more accurate timing, including while the screen is off."}</p>
-              <Button type="button" variant="outline" className="min-h-11 h-auto whitespace-normal rounded-xl text-xs max-sm:w-full" onClick={async()=>{
-                try { await openPreciseReminderSettings(); setPreciseTiming(await preciseReminderStatus()); await reconcileNativeReminders(habits, settings); }
-                catch { setTestNotificationStatus("Could not open timing settings. Try again."); }
-              }}>Timing settings</Button>
-            </div>}
-
-            {/* Directive 4: Realigned Day Rollover (Night Owl) */}
+            {/* Day boundary */}
             <div className="flex min-w-0 items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface-2 border border-white/5 max-sm:flex-col max-sm:items-stretch">
               <div className="min-w-0">
                 <p className="font-semibold text-sm">Day Rollover (Night Owl)</p>
@@ -1150,28 +1266,6 @@ export function ModernSettingsView({
               </select>
             </div>
 
-            {/* App Lock PIN / Biometric */}
-            {onOpenAppLock && (
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveSection(null);
-                  onOpenAppLock();
-                }}
-                className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-surface-2 border border-white/5 hover:bg-white/[0.04] text-left transition-colors"
-              >
-                <div className="flex items-center gap-3">
-                  <Lock className="size-4 text-ember" />
-                  <div>
-                    <p className="font-semibold text-sm">App Lock &amp; Biometrics</p>
-                    <p className="text-xs text-muted-foreground">
-                      Protect habits and notes with platform biometrics or 4-digit PIN
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight className="size-4 text-faint" />
-              </button>
-            )}
           </div>
         </DialogContent>
       </Dialog>
@@ -1181,7 +1275,7 @@ export function ModernSettingsView({
         open={activeSection === "requestLanguage"}
         onOpenChange={(open) => !open && setActiveSection("preferences")}
       >
-        <DialogContent className="max-w-md rounded-3xl border border-white/10 bg-surface p-6 space-y-4">
+        <DialogContent className={settingsDialogClass("max-w-md rounded-3xl border border-white/10 bg-surface p-6 space-y-4")}>
           <DialogHeader>
             <DialogTitle className="font-display text-xl font-bold">Request a Language</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -1229,9 +1323,9 @@ export function ModernSettingsView({
       {/* MODAL: Data & Backups Sub-Screen (5 Formats) */}
       <Dialog
         open={activeSection === "data"}
-        onOpenChange={(open) => !open && setActiveSection(null)}
+        onOpenChange={(open) => !open && closeActiveSection()}
       >
-        <DialogContent className="max-w-lg rounded-3xl border border-white/10 bg-surface p-6 space-y-4">
+        <DialogContent className={settingsDialogClass("max-w-lg rounded-3xl border border-white/10 bg-surface p-6 space-y-4")}>
           <DialogHeader>
             <DialogTitle className="font-display text-xl font-bold">Data &amp; Backups</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -1438,73 +1532,8 @@ export function ModernSettingsView({
         </DialogContent>
       </Dialog>
 
-      {/* MODAL: Support Sub-Screen */}
-      <Dialog
-        open={activeSection === "support"}
-        onOpenChange={(open) => !open && setActiveSection(null)}
-      >
-        <DialogContent className="max-w-lg rounded-3xl border border-white/10 bg-surface p-6 space-y-4">
-          <DialogHeader>
-            <DialogTitle className="font-display text-xl font-bold">Support &amp; Community</DialogTitle>
-            <DialogDescription className="text-xs text-muted-foreground">
-              Daily Spark is 100% free, open-source, and community supported.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-2 pt-2">
-            <a
-              href={SITE.repo}
-              target="_blank"
-              rel="noreferrer"
-              className="flex w-full items-center gap-3 rounded-2xl p-3.5 bg-surface-2 border border-white/5 hover:bg-white/[0.04] text-left transition-colors"
-            >
-              <span className="grid size-9 place-items-center rounded-xl bg-white/[0.06] text-foreground">
-                <Github className="size-4" />
-              </span>
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm">GitHub Repository</p>
-                <p className="text-xs text-muted-foreground">Source code, releases, and discussions</p>
-              </div>
-              <ChevronRight className="size-4 text-faint" />
-            </a>
-
-            <a
-              href={SITE.issues}
-              target="_blank"
-              rel="noreferrer"
-              className="flex w-full items-center gap-3 rounded-2xl p-3.5 bg-surface-2 border border-white/5 hover:bg-white/[0.04] text-left transition-colors"
-            >
-              <span className="grid size-9 place-items-center rounded-xl bg-white/[0.06] text-foreground">
-                <Bug className="size-4" />
-              </span>
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm">Report an Issue</p>
-                <p className="text-xs text-muted-foreground">File a bug report or request a new feature</p>
-              </div>
-              <ChevronRight className="size-4 text-faint" />
-            </a>
-
-            <a
-              href={SITE.repo}
-              target="_blank"
-              rel="noreferrer"
-              className="flex w-full items-center gap-3 rounded-2xl p-3.5 bg-surface-2 border border-white/5 hover:bg-white/[0.04] text-left transition-colors"
-            >
-              <span className="grid size-9 place-items-center rounded-xl bg-amber-500/15 text-amber-400">
-                <Star className="size-4" />
-              </span>
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm">Star on GitHub</p>
-                <p className="text-xs text-muted-foreground">Support the open-source project</p>
-              </div>
-              <ChevronRight className="size-4 text-faint" />
-            </a>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={activeSection === "widgets"} onOpenChange={(open) => !open && setActiveSection(null)}>
-        <DialogContent>
+      <Dialog open={activeSection === "widgets"} onOpenChange={(open) => !open && closeActiveSection()}>
+        <DialogContent className={settingsDialogClass("max-w-lg rounded-3xl border border-white/10 bg-surface p-6 space-y-4")}>
           <DialogHeader><DialogTitle>Home-screen Widgets</DialogTitle><DialogDescription>Keep your habits close on your Android launcher.</DialogDescription></DialogHeader>
           <WidgetSettings />
         </DialogContent>
@@ -1513,9 +1542,9 @@ export function ModernSettingsView({
       {/* MODAL: About This App Sub-Screen */}
       <Dialog
         open={activeSection === "about"}
-        onOpenChange={(open) => !open && setActiveSection(null)}
+        onOpenChange={(open) => !open && closeActiveSection()}
       >
-        <DialogContent className="max-w-lg rounded-3xl border border-white/10 bg-surface p-6 space-y-4">
+        <DialogContent className={settingsDialogClass("max-w-lg rounded-3xl border border-white/10 bg-surface p-6 space-y-4")}>
           <DialogHeader>
             <DialogTitle className="font-display text-xl font-bold pr-8">About Daily Spark</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -1550,6 +1579,32 @@ export function ModernSettingsView({
                 </a>
               </div>
             </div>
+
+            <section className="min-w-0 space-y-3 rounded-2xl border border-border bg-surface-2 p-4" aria-label="Help and community">
+              <h3 className="font-semibold text-foreground">Help &amp; community</h3>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <a
+                  href={SITE.repo}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex min-h-11 min-w-0 items-center gap-3 rounded-xl border border-border/50 bg-surface p-3 text-left hover:bg-surface-2"
+                >
+                  <Github className="size-4 shrink-0 text-ember" aria-hidden="true" />
+                  <span className="min-w-0 break-words text-sm font-semibold">GitHub Repository</span>
+                  <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden="true" />
+                </a>
+                <a
+                  href={SITE.issues}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex min-h-11 min-w-0 items-center gap-3 rounded-xl border border-border/50 bg-surface p-3 text-left hover:bg-surface-2"
+                >
+                  <Bug className="size-4 shrink-0 text-ember" aria-hidden="true" />
+                  <span className="min-w-0 break-words text-sm font-semibold">Report an Issue</span>
+                  <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden="true" />
+                </a>
+              </div>
+            </section>
 
             <section className="min-w-0 space-y-3 rounded-2xl border border-border bg-surface-2 p-4" aria-label="App updates">
               <h3 className="font-semibold text-foreground">App updates</h3>
@@ -1614,7 +1669,7 @@ export function ModernSettingsView({
         open={activeSection === "privacyPolicy"}
         onOpenChange={(open) => !open && setActiveSection("about")}
       >
-        <DialogContent className="max-w-lg rounded-3xl border border-white/10 bg-surface p-6 max-h-[85vh] overflow-y-auto space-y-4">
+        <DialogContent className={settingsDialogClass("max-w-lg rounded-3xl border border-white/10 bg-surface p-6 max-h-[85vh] overflow-y-auto space-y-4")}>
           <DialogHeader>
             <DialogTitle className="font-display text-xl font-bold flex items-center gap-2">
               <ShieldCheck className="size-5 text-ember" />
@@ -1659,7 +1714,7 @@ export function ModernSettingsView({
         open={activeSection === "termsConditions"}
         onOpenChange={(open) => !open && setActiveSection("about")}
       >
-        <DialogContent className="max-w-lg rounded-3xl border border-white/10 bg-surface p-6 max-h-[85vh] overflow-y-auto space-y-4">
+        <DialogContent className={settingsDialogClass("max-w-lg rounded-3xl border border-white/10 bg-surface p-6 max-h-[85vh] overflow-y-auto space-y-4")}>
           <DialogHeader>
             <DialogTitle className="font-display text-xl font-bold flex items-center gap-2">
               <Info className="size-5 text-ember" />

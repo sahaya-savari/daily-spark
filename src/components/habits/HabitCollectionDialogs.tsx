@@ -42,17 +42,17 @@ export function CollectionEditorDialog({ open, onOpenChange, collection, habits,
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[92vh] max-w-md overflow-y-auto rounded-3xl border-border bg-card text-foreground">
         <DialogHeader>
-          <DialogTitle>{collection ? "Edit collection" : "Create a collection"}</DialogTitle>
-          <DialogDescription>Group habits into a calm routine without changing the habits themselves.</DialogDescription>
+          <DialogTitle>{collection ? "Edit routine" : "New routine"}</DialogTitle>
+          <DialogDescription>Choose the habits you want to do together.</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5">
           <label className="block space-y-2 text-sm font-semibold">
-            Collection name
+            Routine name
             <Input value={name} onChange={(event) => setName(event.target.value)} placeholder="Morning reset" maxLength={48} />
           </label>
           <label className="block space-y-2 text-sm font-semibold">
-            Short description
+            Description (optional)
             <Textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="A focused start to the day" maxLength={140} rows={2} />
           </label>
 
@@ -103,12 +103,12 @@ export function CollectionEditorDialog({ open, onOpenChange, collection, habits,
 
           <div className="flex items-center justify-between gap-4 rounded-2xl bg-surface p-3">
             <div><p className="text-sm font-semibold">Pin on Today</p><p className="text-xs text-muted-foreground">Show this collection near the top of your daily flow.</p></div>
-            <Switch checked={isPinned} onCheckedChange={setIsPinned} />
+            <Switch aria-label="Pin to Today" checked={isPinned} onCheckedChange={setIsPinned} />
           </div>
 
           <div className="flex items-center justify-between gap-4 rounded-2xl bg-surface p-3">
             <div><p className="text-sm font-semibold">Guided routine</p><p className="text-xs text-muted-foreground">Present one scheduled habit at a time.</p></div>
-            <Switch checked={startMode === "guided"} onCheckedChange={(checked) => setStartMode(checked ? "guided" : "list")} />
+            <Switch aria-label="Guided routine" checked={startMode === "guided"} onCheckedChange={(checked) => setStartMode(checked ? "guided" : "list")} />
           </div>
         </div>
 
@@ -116,7 +116,7 @@ export function CollectionEditorDialog({ open, onOpenChange, collection, habits,
           {collection ? <Button type="button" variant="destructive" onClick={() => { onDelete(collection.id); onOpenChange(false); }}><Trash2 className="mr-2 size-4" />Delete</Button> : <span />}
           <div className="flex gap-2">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-            <Button type="button" disabled={!name.trim()} onClick={() => { onSave({ name: name.trim(), description: description.trim() || undefined, color, icon: "folder", habitIds, isPinned, startMode }); onOpenChange(false); }}>Save collection</Button>
+            <Button type="button" disabled={!name.trim()} onClick={() => { onSave({ name: name.trim(), description: description.trim() || undefined, color, icon: "folder", habitIds, isPinned, startMode }); onOpenChange(false); }}>Save routine</Button>
           </div>
         </DialogFooter>
       </DialogContent>

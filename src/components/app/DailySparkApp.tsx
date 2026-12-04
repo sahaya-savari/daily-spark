@@ -30,7 +30,6 @@ import {
   PixelShieldCheck,
   PixelClose,
   PixelClock,
-  PixelSparkles,
   PixelSearch,
   PixelArrowLeft,
   PixelArrowRight,
@@ -881,8 +880,8 @@ export function DailySparkApp({
   return (
     <div
       className={cn(
-        "relative w-full bg-background bg-dots font-app text-[14px] leading-[1.45] text-foreground flex flex-col justify-between selection:bg-ember/30",
-        embedded ? "h-[844px] overflow-hidden select-none" : "spark-workspace min-h-screen flex flex-col md:flex-row pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] md:pb-0"
+        "relative w-full bg-background font-app text-[14px] leading-[1.45] text-foreground flex flex-col justify-between selection:bg-ember/30",
+        embedded ? "bg-dots h-[844px] overflow-hidden select-none" : "spark-workspace min-h-screen flex flex-col md:flex-row pb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] md:pb-0"
       )}
     >
       {/* Screen reader live notification region for accessibility */}
@@ -914,7 +913,6 @@ export function DailySparkApp({
                 <SparkMark themed className="size-8 shrink-0" />
                 <div className="min-w-0 nav-copy">
                   <span className="block font-display text-[17px] font-bold text-foreground truncate">Daily Spark</span>
-                  <p className="text-[11px] text-muted-foreground">Calm &amp; Offline</p>
                 </div>
               </div>
               {!Capacitor.isNativePlatform() && !isTauriDesktop() && (
@@ -1092,7 +1090,7 @@ export function DailySparkApp({
             <SparkMark themed className="size-8" />
             <div className="min-w-0">
               <h1 className="truncate font-display text-[16px] font-bold leading-tight tracking-[0.04em] text-foreground">Daily Spark</h1>
-              <p className="truncate text-[10px] font-medium text-muted-foreground">Calm &amp; Offline</p>
+              {embedded && <p className="truncate text-[10px] font-medium text-muted-foreground">Calm &amp; Offline</p>}
             </div>
           </div>
 
@@ -1150,11 +1148,9 @@ export function DailySparkApp({
       >
         {!embedded && <div className="mb-7 hidden md:flex items-center justify-between gap-4 border-b border-border/40 pb-5 pt-2">
           <div>
-            <p className="text-xs font-medium text-muted-foreground">Your workspace</p>
             <h1 className="mt-1 font-display text-2xl font-bold tracking-tight">{["Today", "Habit library", "Progress", "Settings"][activeTab]}</h1>
           </div>
           <div className="flex items-center gap-4">
-            <span className="flex items-center gap-2 text-xs text-muted-foreground"><span className="size-1.5 rounded-full bg-ember" />Stored on this device</span>
             <Button onClick={() => setIsCreateMenuOpen(true)} className="gap-2 rounded-xl px-4"><PixelPlus className="size-4" />Create</Button>
           </div>
         </div>}
@@ -1169,7 +1165,7 @@ export function DailySparkApp({
               {/* Today Header */}
               <div className={cn("flex items-end justify-between gap-3", !embedded && "spark-today-overview flex-wrap")}>
                 <div className="min-w-0">
-                  <p className="text-[20px] font-extrabold tracking-tight">
+                  <p className="spark-screen-title text-[20px] font-extrabold tracking-tight">
                     {formatDisplayDate(today)}
                   </p>
                   <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">{todayCompletedCount} of {scheduledTodayHabits.length} completed</p>
@@ -1184,9 +1180,9 @@ export function DailySparkApp({
                         ? "bg-ember text-white shadow-sm"
                         : "bg-surface-2 text-muted-foreground hover:bg-surface-2/80"
                     )}
+                    aria-pressed={todayFocus}
                   >
-                    <PixelSparkles className="size-3" />
-                    {todayFocus ? "Pending" : "All"}
+                    {todayFocus ? "Pending only" : "Show pending"}
                   </button>
                   <button type="button" onClick={() => setIsTodayCustomizeOpen(true)} aria-label="Customize Today" className="grid size-11 place-items-center rounded-full bg-surface-2 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember">
                     <PixelCog className="size-4" />
@@ -1199,22 +1195,22 @@ export function DailySparkApp({
               )}
 
               {/* Next Up Hero Card */}
-              {settings.todayShowNextUp !== false && <div className={cn("relative overflow-hidden rounded-3xl border border-border/40 bg-surface p-5 shadow-sm", !embedded && "spark-next-up")}>
+              {settings.todayShowNextUp !== false && (embedded || nextHabit) && <div className={cn("relative overflow-hidden rounded-3xl border border-border/40 bg-surface p-5 shadow-sm", !embedded && "spark-panel spark-next-up")}>
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
-                    <p className="kicker">{nextHabit ? "Next up" : "Daily status"}</p>
-                    <p className="font-mono text-[24px] font-semibold leading-tight mt-1 truncate">
+                    <p className="text-xs font-medium text-muted-foreground">{nextHabit ? "Next up" : "Daily status"}</p>
+                    <p className="mt-1 break-words text-lg font-semibold leading-tight">
                       {nextHabit ? nextHabit.name : "All caught up"}
                     </p>
-                    <p className="text-[12.5px] font-medium text-muted-foreground mt-1">
+                    {embedded && <p className="text-[12.5px] font-medium text-muted-foreground mt-1">
                       {nextHabit
                         ? `${todayCompletedCount} of ${scheduledTodayHabits.length} completed · ${nextHabit.currentStreak} day streak`
                         : activeHabits.length === 0
                         ? "Tap the + button below to create your first habit."
                         : "Perfect day! You have completed all scheduled habits."}
-                    </p>
+                    </p>}
                   </div>
-                  <AnimatedCircularProgressBar
+                  {embedded && <AnimatedCircularProgressBar
                     value={todayCompletedCount}
                     max={scheduledTodayHabits.length || 1}
                     size={52}
@@ -1223,7 +1219,7 @@ export function DailySparkApp({
                     <span className="text-[11px] font-mono font-bold text-foreground">
                       {todayCompletedCount}/{scheduledTodayHabits.length}
                     </span>
-                  </AnimatedCircularProgressBar>
+                  </AnimatedCircularProgressBar>}
                 </div>
 
                 {nextHabit && (
@@ -1242,6 +1238,10 @@ export function DailySparkApp({
                   </Button>
                 )}
               </div>}
+
+              {!embedded && settings.todayShowNextUp !== false && !nextHabit && scheduledTodayHabits.length > 0 && todayCompletedCount === scheduledTodayHabits.length && (
+                <p className="text-sm font-medium text-muted-foreground">All done for today.</p>
+              )}
 
               {/* The Two-Day Rule Gentle Banner (Mobile placement) */}
               {atRiskHabits.length > 0 && (
@@ -1327,16 +1327,17 @@ export function DailySparkApp({
               {/* Habits List */}
               <div>
                 <div className="mb-2.5 flex items-center justify-between">
-                  <p className="text-[16px] font-bold">Habits for Today</p>
-                  <span className="text-xs font-semibold text-faint">
+                  <h2 className="text-[16px] font-bold">{embedded ? "Habits for Today" : "Today’s habits"}</h2>
+                  {embedded && <span className="text-xs font-semibold text-faint">
                     {todayCompletedCount}/{scheduledTodayHabits.length} done
-                  </span>
+                  </span>}
                 </div>
 
                 {todayHabits.length === 0 ? (
                   <div className="space-y-4">
                     <EmptyState
                       illustration={todayFocus ? "planet" : "box"}
+                      icon={!embedded && <PixelCalendar className="size-6" />}
                       title={scheduledTodayHabits.length > 0 ? "All caught up" : "No habits scheduled today"}
                       description={
                         scheduledTodayHabits.length > 0
@@ -1591,29 +1592,31 @@ export function DailySparkApp({
           <div className="space-y-4">
             <div className="flex items-end justify-between">
               <div>
-                <p className="font-display text-[22px] font-bold leading-tight">
-                  {subTab === "habits" ? "All Habits" : subTab === "collections" ? "Collections" : "Standalone Notes"}
+                <p className="spark-screen-title font-display text-[22px] font-bold leading-tight">
+                  {subTab === "habits" ? "Habits" : subTab === "collections" ? "Routines" : "Notes"}
                 </p>
               </div>
               <span className="text-xs font-semibold text-faint">
                 {subTab === "habits"
                   ? `${displayedHabits.length} ${displayedHabits.length === 1 ? "habit" : "habits"}`
                   : subTab === "collections"
-                    ? `${collections.length} ${collections.length === 1 ? "collection" : "collections"}`
-                    : `${notes.length} ${notes.length === 1 ? "entry" : "entries"}`}
+                    ? `${collections.length} ${collections.length === 1 ? "routine" : "routines"}`
+                    : `${notes.length} ${notes.length === 1 ? "note" : "notes"}`}
               </span>
             </div>
 
             {/* Subtab Segmented Switcher */}
-            <div className="flex rounded-full bg-surface border border-border/40 p-1">
+            <div className="spark-segmented flex rounded-full border p-1">
               <button
                 type="button"
+                aria-pressed={subTab === "habits"}
                 onClick={() => {
                   setSubTab("habits");
                   setSelectedHabit(null);
                 }}
                 className={cn(
                   "flex-1 rounded-full py-1.5 text-center text-xs font-bold transition-all",
+                  !embedded && "min-h-11",
                   subTab === "habits"
                     ? "bg-surface-2 text-foreground shadow-sm"
                     : "text-faint hover:text-muted-foreground"
@@ -1623,33 +1626,37 @@ export function DailySparkApp({
               </button>
               <button
                 type="button"
+                aria-pressed={subTab === "collections"}
                 onClick={() => {
                   setSubTab("collections");
                   setSelectedHabit(null);
                 }}
                 className={cn(
                   "flex-1 rounded-full py-1.5 text-center text-xs font-bold transition-all",
+                  !embedded && "min-h-11",
                   subTab === "collections"
                     ? "bg-surface-2 text-ember shadow-sm"
                     : "text-faint hover:text-muted-foreground"
                 )}
               >
-                <span className="sm:hidden">Routines</span><span className="hidden sm:inline">Collections ({collections.length})</span>
+                <span>Routines</span>
               </button>
               <button
                 type="button"
+                aria-pressed={subTab === "notes"}
                 onClick={() => {
                   setSubTab("notes");
                   setSelectedHabit(null);
                 }}
                 className={cn(
                   "flex-1 rounded-full py-1.5 text-center text-xs font-bold transition-all",
+                  !embedded && "min-h-11",
                   subTab === "notes"
                     ? "bg-surface-2 text-ember shadow-sm"
                     : "text-faint hover:text-muted-foreground"
                 )}
               >
-                <span className="sm:hidden">Notes</span><span className="hidden sm:inline">Notes &amp; Journal ({notes.length})</span>
+                <span>Notes</span>
               </button>
             </div>
 
@@ -1657,16 +1664,16 @@ export function DailySparkApp({
               <NotesView createRequest={noteCreateRequest} />
             ) : subTab === "collections" ? (
               <section className="space-y-4">
-                <div className="flex items-center justify-between gap-4 rounded-3xl border border-border/40 bg-surface p-4">
-                  <div><p className="font-bold">Build a routine</p><p className="text-xs text-muted-foreground">Group habits without duplicating or changing them.</p></div>
-                  <Button onClick={() => { setSelectedCollection(null); setIsCollectionEditorOpen(true); }} className="min-h-11 shrink-0 rounded-full">New collection</Button>
-                </div>
+                {collections.length > 0 && <div className="flex justify-end">
+                  <Button onClick={() => { setSelectedCollection(null); setIsCollectionEditorOpen(true); }} className="min-h-11 rounded-full">New routine</Button>
+                </div>}
                 {collections.length === 0 ? (
                   <EmptyState
                     illustration="box"
-                    title="No collections yet"
+                    icon={!embedded && <PixelArchive className="size-6" />}
+                    title="No routines yet"
                     description="Create a morning routine, study block, health reset, or any group that fits your day."
-                    action={<Button onClick={() => { setSelectedCollection(null); setIsCollectionEditorOpen(true); }} className="rounded-full">Create collection</Button>}
+                    action={<Button onClick={() => { setSelectedCollection(null); setIsCollectionEditorOpen(true); }} className="rounded-full">New routine</Button>}
                     className="rounded-3xl border border-border/40 bg-surface py-8"
                   />
                 ) : (
@@ -1725,6 +1732,7 @@ export function DailySparkApp({
                   {displayedHabits.length === 0 ? (
                     <EmptyState
                       illustration="search"
+                      icon={!embedded && <PixelSearch className="size-6" />}
                       title="No habits match your filters"
                       description={
                         searchQuery
@@ -1752,7 +1760,7 @@ export function DailySparkApp({
                     displayedHabits.map((h) => (
                       <div
                         key={h.id}
-                        className="flex w-full items-center gap-3 rounded-3xl border border-border/40 bg-surface p-4 text-left transition-colors hover:bg-surface-2/60"
+                        className="spark-panel flex w-full items-center gap-3 rounded-3xl border border-border/40 bg-surface p-4 text-left transition-colors hover:bg-surface-2/60"
                       >
                         {isSelectionMode && (
                           <input
@@ -1825,8 +1833,8 @@ export function DailySparkApp({
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-display text-[22px] font-bold leading-tight">
-                  {progressSubTab === "overview" ? "Insights & Momentum" : formatMonthYear(currentMonthDate)}
+                <p className={cn("spark-screen-title font-display text-[22px] font-bold leading-tight", !embedded && progressSubTab === "overview" && "md:hidden")}>
+                  {progressSubTab === "overview" ? (embedded ? "Insights & Momentum" : "Progress") : formatMonthYear(currentMonthDate)}
                 </p>
               </div>
 
@@ -1836,7 +1844,8 @@ export function DailySparkApp({
                     variant="ghost"
                     size="icon"
                     onClick={() => setCurrentMonthDate((prev) => addMonths(prev, -1))}
-                    className="size-8 rounded-full"
+                    aria-label="Previous month"
+                    className={cn("size-8 rounded-full", !embedded && "size-11")}
                   >
                     <PixelChevronLeft className="size-4" />
                   </Button>
@@ -1844,7 +1853,8 @@ export function DailySparkApp({
                     variant="ghost"
                     size="icon"
                     onClick={() => setCurrentMonthDate((prev) => addMonths(prev, 1))}
-                    className="size-8 rounded-full"
+                    aria-label="Next month"
+                    className={cn("size-8 rounded-full", !embedded && "size-11")}
                   >
                     <PixelChevronRight className="size-4" />
                   </Button>
@@ -1853,12 +1863,14 @@ export function DailySparkApp({
             </div>
 
             {/* Segmented Switcher: Overview vs Calendar */}
-            <div className="flex rounded-full bg-surface p-1 border border-border/40">
+            <div className="spark-segmented flex rounded-full border p-1">
               <button
                 type="button"
+                aria-pressed={progressSubTab === "overview"}
                 onClick={() => setProgressSubTab("overview")}
                 className={cn(
                   "flex-1 rounded-full py-1.5 text-center text-xs font-normal transition-all",
+                  !embedded && "min-h-11",
                   progressSubTab === "overview"
                     ? "bg-surface-2 text-foreground border border-white/10"
                     : "text-faint hover:text-muted-foreground"
@@ -1868,9 +1880,11 @@ export function DailySparkApp({
               </button>
               <button
                 type="button"
+                aria-pressed={progressSubTab === "calendar"}
                 onClick={() => { setCalendarHabitIds(null); setProgressSubTab("calendar"); }}
                 className={cn(
                   "flex-1 rounded-full py-1.5 text-center text-xs font-normal transition-all",
+                  !embedded && "min-h-11",
                   progressSubTab === "calendar"
                     ? "bg-surface-2 text-ember border border-ember/20"
                     : "text-faint hover:text-muted-foreground"
@@ -1887,6 +1901,7 @@ export function DailySparkApp({
               habits={habits}
               collections={collections}
               today={today}
+              embedded={embedded}
               onOpenDay={(day, habitIds) => {
                 setCalendarHabitIds(habitIds);
                 setSelectedCalendarDate(day);
@@ -1895,7 +1910,7 @@ export function DailySparkApp({
               }}
             />
 
-            <section aria-label="Focus sessions" className="space-y-3 rounded-3xl border border-border bg-surface p-4">
+            <section aria-label="Focus sessions" className="spark-panel space-y-3 rounded-3xl border border-border bg-surface p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="font-semibold">Focus</h2>
@@ -1930,7 +1945,7 @@ export function DailySparkApp({
             />
 
             {/* Calm Milestones Showcase */}
-            <div className="rounded-3xl border border-border/40 bg-surface p-4">
+            <div className="spark-panel rounded-3xl border border-border/40 bg-surface p-4">
               <div className="mb-2.5 flex items-center justify-between">
                 <p className="text-[15px] font-bold">Milestones</p>
                 <span className="text-xs font-semibold text-ember">Quiet recognition</span>
@@ -1963,7 +1978,7 @@ export function DailySparkApp({
 
 
             {/* Per-Habit Consistency Bars */}
-            <div className="rounded-3xl border border-border/40 bg-surface p-4">
+            <div className="spark-panel rounded-3xl border border-border/40 bg-surface p-4">
               <p className="mb-3 text-[15px] font-bold">Habit Consistency</p>
               <div className="space-y-3">
                 {activeHabits.map((h) => {
@@ -2046,7 +2061,7 @@ export function DailySparkApp({
             </div>
 
             {/* Calendar Legend (matching previous app) */}
-            <div className="rounded-3xl border border-border/40 bg-surface p-4 space-y-2.5">
+            <div className="spark-panel rounded-3xl border border-border/40 bg-surface p-4 space-y-2.5">
               <p className="font-semibold text-xs text-foreground">Legend</p>
               <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
                 <div className="flex items-center gap-2">
@@ -2073,7 +2088,7 @@ export function DailySparkApp({
             </div>
 
             {/* Selected Date Breakdown */}
-            <div className="rounded-3xl border border-border/40 bg-surface p-4 space-y-2">
+            <div className="spark-panel rounded-3xl border border-border/40 bg-surface p-4 space-y-2">
               <div className="flex items-center justify-between">
                 <p className="kicker">{formatDisplayDate(selectedCalendarDate)}</p>
                 <span className="text-xs font-semibold text-faint">
@@ -2168,12 +2183,12 @@ export function DailySparkApp({
         <DialogContent className="max-w-sm rounded-3xl border-border bg-card text-foreground">
           <DialogHeader>
             <DialogTitle className="text-left text-xl">Create something</DialogTitle>
-            <DialogDescription className="text-left">Choose what you want to add. You can change it later.</DialogDescription>
+            <DialogDescription className="sr-only">Choose a habit, routine, or note.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-2">
             {[
               { title: "New habit", description: "Track one action or goal", icon: PixelCheckList, action: () => setIsAddOpen(true) },
-              { title: "New collection", description: "Group habits into a routine", icon: PixelArchive, action: () => { setSelectedCollection(null); setIsCollectionEditorOpen(true); } },
+              { title: "New routine", description: "Group habits you do together", icon: PixelArchive, action: () => { setSelectedCollection(null); setIsCollectionEditorOpen(true); } },
               { title: "New note", description: "Write a reflection or journal entry", icon: PixelNotebook, action: () => { setSubTab("notes"); handleSelectTab(1); setNoteCreateRequest((value) => value + 1); } },
             ].map(({ title, description, icon: Icon, action }) => (
               <button
@@ -2253,8 +2268,7 @@ export function DailySparkApp({
       <Dialog open={isAddOpen} onOpenChange={setIsAddOpen}>
         <DialogContent className="inset-0 top-[var(--app-viewport-top,0px)] h-[var(--app-viewport-height,100dvh)] max-h-none w-full max-w-none translate-x-0 translate-y-0 overflow-hidden flex flex-col rounded-none border-0 bg-background px-4 pb-[calc(env(safe-area-inset-bottom)+24px)] pt-[calc(env(safe-area-inset-top)+20px)] text-foreground sm:left-1/2 sm:top-1/2 sm:h-auto sm:max-h-[90vh] sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:border sm:border-border sm:bg-card sm:p-6">
           <DialogHeader>
-            <p className="kicker text-left">New habit</p>
-            <DialogTitle className="font-display text-left text-xl leading-tight">Create a habit</DialogTitle>
+            <DialogTitle className="font-display text-left text-xl leading-tight">New habit</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
               Start with a name. Everything else is optional.
             </DialogDescription>
@@ -2264,7 +2278,7 @@ export function DailySparkApp({
             onAdd={(h) => {
               habitActions.add(h);
               setIsAddOpen(false);
-              toast.success("Habit created", { description: `${h.name} is ready for your next check-in.` });
+              toast.success("Habit created");
             }}
             onCancel={() => setIsAddOpen(false)}
           />
@@ -2351,10 +2365,10 @@ export function DailySparkApp({
         onSave={(value) => {
           if (selectedCollection) {
             habitActions.updateCollection(selectedCollection.id, value);
-            toast.success("Collection updated");
+            toast.success("Routine updated");
           } else {
             habitActions.addCollection(value);
-            toast.success("Collection created", { description: `${value.name} is ready to use.` });
+            toast.success("Routine created");
           }
         }}
         onDelete={(id) => {
@@ -2513,7 +2527,6 @@ function AddHabitForm({
     setSubtasks((prev) => prev.filter((s) => s.id !== id));
   };
 
-  const activeSparkColor = COLOR_SWATCH[color] || "#EC894C";
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -2592,25 +2605,6 @@ function AddHabitForm({
         </button>
       </div>
 
-      {/* Live Tinted SparkMark Preview */}
-      <div className="flex items-center gap-3 p-3 rounded-2xl bg-surface-2 border border-white/5">
-        <div className="grid size-11 place-items-center rounded-xl bg-surface border border-white/10 shadow-sm shrink-0">
-          <SparkMark className="size-7" sparkColor={activeSparkColor} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="font-bold text-sm text-foreground truncate">
-            {name.trim() || "Your habit name"}
-          </p>
-          <p className="text-[11px] text-muted-foreground">
-            {tier === "simple"
-              ? "Quick 5-second setup"
-              : tier === "standard"
-              ? `${frequencyType === "daily" ? "Daily rhythm" : "Scheduled rhythm"}`
-              : "Optional targets, subtasks and notes"}
-          </p>
-        </div>
-      </div>
-
       {/* Habit Name Input (All Tiers) */}
       <div className="space-y-1.5">
         <label htmlFor="new-habit-name" className="text-xs font-semibold text-muted-foreground uppercase">Habit Name</label>
@@ -2627,9 +2621,13 @@ function AddHabitForm({
       </div>
 
       <details className="rounded-xl border border-border px-3">
-        <summary className="cursor-pointer py-3 text-sm font-semibold">
-          Habit icon · {HABIT_ICONS.find(item => item.key === icon)?.label}
-        </summary>
+        <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">Habit appearance</summary>
+        <div className="space-y-3 pb-3">
+          <div className="flex min-w-0 items-center gap-2 rounded-xl bg-surface-2 p-2.5">
+            {<HabitIcon habit={{ icon, color, emoji: emojiForIcon(icon) }} size="sm" />}
+            <span className="min-w-0 break-words text-sm font-semibold">{name.trim() || "Habit preview"}</span>
+          </div>
+        <p className="text-xs font-semibold text-muted-foreground">Icon · {HABIT_ICONS.find(item => item.key === icon)?.label}</p>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(44px,1fr))] gap-1 pb-3">
           {HABIT_ICONS.map(({ key, label, Icon }) => (
             <button key={key} type="button" aria-label={label} aria-pressed={icon === key}
@@ -2640,10 +2638,9 @@ function AddHabitForm({
             </button>
           ))}
         </div>
-      </details>
       <div className="space-y-1.5">
         <label className="text-xs font-semibold text-muted-foreground uppercase flex items-center justify-between">
-          <span>Habit Spark Color</span>
+          <span>Habit color</span>
           <span className="text-[10px] text-muted-foreground capitalize">{color}</span>
         </label>
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -2672,6 +2669,8 @@ function AddHabitForm({
           })}
         </div>
       </div>
+        </div>
+      </details>
 
       {/* STANDARD & ADVANCED TIERS: Targets, Units & Frequency */}
       {tier === "standard" && (

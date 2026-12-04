@@ -1,8 +1,59 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createHabit } from "./logic";
-import { buildReminderSchedule, subtractReminderOffset } from "./reminders";
+import { buildReminderSchedule, getPendingHabitReminderStatus, subtractReminderOffset } from "./reminders";
+
+const { getPending, isNativePlatform } = vi.hoisted(() => ({
+  getPending: vi.fn(),
+  isNativePlatform: vi.fn(() => true),
+}));
+
+vi.mock("@capacitor/core", () => ({
+  Capacitor: { isNativePlatform },
+}));
+
+vi.mock("@capacitor/local-notifications", () => ({
+  LocalNotifications: { getPending },
+}));
+
+beforeEach(() => {
+  getPending.mockReset();
+  isNativePlatform.mockReturnValue(true);
+});
 
 describe("habit reminder scheduling", () => {
+  it("reports the earliest actual pending habit reminder and excludes unrelated notifications", async () => {
+    const now = new Date(2026, 10, 23, 15);
+    const next = new Date(2026, 10, 23, 16);
+    getPending.mockResolvedValue({
+      notifications: [
+        { id: 1000, schedule: { at: new Date(2026, 10, 23, 18) } },
+        { id: 1001, schedule: { at: next.toISOString() } },
+        { id: 2000, schedule: { at: new Date(2026, 10, 23, 15, 5) } },
+        { id: 3000, schedule: { at: new Date(2026, 10, 23, 15, 10) } },
+      ],
+    });
+
+    await expect(getPendingHabitReminderStatus(now)).resolves.toEqual({ count: 2, nextAt: next });
+  });
+
+  it("reports no next time when pending reminders have no future scheduled timestamp", async () => {
+    getPending.mockResolvedValue({
+      notifications: [{ id: 1000 }, { id: 1001, schedule: { at: "invalid" } }],
+    });
+
+    await expect(getPendingHabitReminderStatus(new Date(2026, 10, 23, 15))).resolves.toEqual({
+      count: 2,
+      nextAt: null,
+    });
+  });
+
+  it("does not claim native pending reminders on web", async () => {
+    isNativePlatform.mockReturnValue(false);
+
+    await expect(getPendingHabitReminderStatus()).resolves.toBeNull();
+    expect(getPending).not.toHaveBeenCalled();
+  });
+
   it("subtracts offsets within the same day", () => {
     expect(subtractReminderOffset(20, 30, 15)).toEqual({ hour: 20, minute: 15 });
   });

@@ -13,6 +13,34 @@ const REMINDER_APPEARANCE = { smallIcon: "ic_notification_icon", largeIcon: "ic_
 export const HABIT_NOTIFICATION_ID_START = 1000;
 const HABIT_NOTIFICATION_ID_END = 1999;
 
+export interface PendingHabitReminderStatus {
+  count: number;
+  nextAt: Date | null;
+}
+
+export async function getPendingHabitReminderStatus(now = new Date()): Promise<PendingHabitReminderStatus | null> {
+  if (!Capacitor.isNativePlatform()) return null;
+
+  const { notifications } = await LocalNotifications.getPending();
+  const reminders = notifications.filter(({ id }) =>
+    id >= HABIT_NOTIFICATION_ID_START && id <= HABIT_NOTIFICATION_ID_END);
+  const nextTimestamp = reminders
+    .map(({ schedule }) => {
+      const at: unknown = schedule?.at;
+      if (at instanceof Date) return at.getTime();
+      if (typeof at === "number") return at;
+      if (typeof at === "string") return Date.parse(at);
+      return Number.NaN;
+    })
+    .filter((timestamp) => Number.isFinite(timestamp) && timestamp > now.getTime())
+    .sort((left, right) => left - right)[0];
+
+  return {
+    count: reminders.length,
+    nextAt: nextTimestamp === undefined ? null : new Date(nextTimestamp),
+  };
+}
+
 export function subtractReminderOffset(hour: number, minute: number, offsetMinutes: number): { hour: number; minute: number } {
   const safeOffset = Math.max(0, Math.min(120, offsetMinutes));
   const total = hour * 60 + minute - safeOffset;

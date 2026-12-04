@@ -1,6 +1,6 @@
 # Android reminder update verification - 2026-12-03
 
-Device verification covers product **1.0.1**, internal build **100006**. The current source candidate is **1.0.1 / 100007**; device verification for build100007 is not claimed here. Source changes are being pushed to GitHub and GitLab; no release or public artifact has been published.
+The notification tests on this page were run on product **1.0.1**, internal build **100006**. The current local source candidate is **1.0.1 / 100015**. The candidate still needs a separate device check.
 
 ## Behavior
 
@@ -10,6 +10,8 @@ Device verification covers product **1.0.1**, internal build **100006**. The cur
 - Actions received while App Lock is locked wait until authentication succeeds.
 - Wake-up delivery is independent of Do Not Disturb. The channel does not bypass DND; quiet-hour filtering remains in place.
 - Preferences includes optional **Precise reminder timing / Timing settings**, opening Android's normal Alarms & reminders permission screen. No automatic special-access grant.
+- The Android Local Notifications plugin documents that allow-while-idle alarms can fire only once per app per 9 minutes while in Doze. Exact-alarm access does not remove that OS throttle, so a five-minute snooze can be deferred.
+- Settings diagnostics read the actual pending habit notification IDs and next plugin-reported schedule time. These indicate queued alarms, not guaranteed delivery time.
 
 ## Verified
 

@@ -270,7 +270,7 @@ export const NeoGlassHabitCard: React.FC<NeoGlassHabitCardProps> = ({
                         habit.currentStreak > 0 && "text-ember"
                       )}
                     />{" "}
-                    <span>{habit.currentStreak} days</span>
+                    <span>{habit.currentStreak} {habit.currentStreak === 1 ? "day" : "days"}</span>
                     {habit.category && (
                       <span className="ml-1 rounded-full bg-surface-2 px-1.5 py-0.2 text-[10px] text-faint">
                         #{habit.category}

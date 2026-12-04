@@ -56,7 +56,7 @@ export function TodayPlanner({ today }: { today: string }) {
   }
 
   return (
-    <section aria-labelledby="today-planner-title" className="min-w-0 space-y-3 rounded-3xl border border-border bg-surface p-4">
+    <section aria-labelledby="today-planner-title" className="spark-panel min-w-0 space-y-3 rounded-3xl border border-border bg-surface p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="today-planner-title" className="text-base font-bold">Day planner</h2>
         {editing === null && <Button variant="outline" onClick={() => begin()}>Add task</Button>}

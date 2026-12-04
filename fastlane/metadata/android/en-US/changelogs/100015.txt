@@ -1,0 +1,6 @@
+- A clearer floating navigation dock with a centered Add button.
+- Simpler Today, Progress, Notes, routine editing, and Settings screens.
+- Habit appearance and reminder troubleshooting grouped under optional controls.
+- Improved reminder actions and scheduling status on Android.
+- Clearer outline icons for navigation, empty screens, and habit previews.
+- A plain theme background makes habits and controls easier to read.

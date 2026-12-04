@@ -15,11 +15,12 @@ function label(day: string) {
   return dateLabel.format(new Date(`${day}T12:00:00Z`));
 }
 
-export function ProgressSummary({ habits, collections, today, onOpenDay }: {
+export function ProgressSummary({ habits, collections, today, onOpenDay, embedded = false }: {
   habits: Habit[];
   collections: HabitCollection[];
   today: string;
   onOpenDay: (day: string, habitIds: string[] | null) => void;
+  embedded?: boolean;
 }) {
   const [periodIndex, setPeriodIndex] = useState(0);
   const [scope, setScope] = useState("");
@@ -49,11 +50,20 @@ export function ProgressSummary({ habits, collections, today, onOpenDay }: {
   const detail = selectedBucket === null ? undefined : buckets[selectedBucket];
 
   return (
-    <section aria-label="Completion summary" className="min-w-0 space-y-4 rounded-3xl border border-border bg-surface p-4">
-      <div className="flex flex-wrap gap-2">
+    <section aria-label="Completion summary" className="spark-panel min-w-0 space-y-4 rounded-3xl border border-border bg-surface p-4">
+      <div className={cn(
+        embedded ? "flex flex-wrap gap-2" : "spark-segmented flex w-fit max-w-full flex-wrap rounded-2xl border",
+      )}>
         {periods.map(({ label: text }, index) => (
           <button key={text} type="button" aria-pressed={index === periodIndex}
-            className={cn("min-h-11 rounded-xl border border-border px-3 text-sm font-semibold", index === periodIndex && "border-ember bg-surface-2 text-ember")}
+            className={cn(
+              embedded
+                ? "min-h-11 rounded-xl border border-border px-3 text-sm font-semibold"
+                : "rounded-xl px-3 text-sm font-semibold",
+              index === periodIndex
+                ? embedded ? "border-ember bg-surface-2 text-ember" : "text-ember"
+                : "text-muted-foreground",
+            )}
             onClick={() => { setPeriodIndex(index); setSelectedBucket(null); }}>{text}</button>
         ))}
       </div>
@@ -69,7 +79,9 @@ export function ProgressSummary({ habits, collections, today, onOpenDay }: {
         <p className="text-2xl font-bold text-ember">{totals.total ? `${Math.round(100 * totals.done / totals.total)}%` : "No scheduled habits"}</p>
         <p className="text-sm text-muted-foreground">{totals.done} of {totals.total} opportunities completed</p>
       </div>
-      <div className="flex flex-wrap gap-2" aria-label="Progress by date">
+      <div className={cn(
+        embedded ? "flex flex-wrap gap-2" : "grid grid-cols-4 gap-2 sm:grid-cols-7 lg:grid-cols-12",
+      )} aria-label="Progress by date">
         {buckets.map(({ entries, done, total }, index) => {
           const first = entries[0].day;
           const last = entries[entries.length - 1].day;
@@ -77,10 +89,19 @@ export function ProgressSummary({ habits, collections, today, onOpenDay }: {
           return (
             <button key={first} type="button" aria-pressed={index === selectedBucket}
               aria-label={`${range}: ${total ? `${done} of ${total} completed` : "Unscheduled"}`}
-              className={cn("min-h-11 min-w-11 rounded-lg border border-border px-2 py-1 text-xs", done > 0 && "bg-ember/15 text-ember", index === selectedBucket && "ring-2 ring-ember")}
+              className={cn(
+                embedded
+                  ? "min-h-11 min-w-11 rounded-lg border border-border px-2 py-1 text-xs"
+                  : "min-h-16 min-w-0 rounded-xl border border-border/70 bg-surface/70 px-2 py-2 text-left text-xs transition-colors hover:border-ember/40 hover:bg-surface-2",
+                done > 0 && (embedded ? "bg-ember/15 text-ember" : "text-ember"),
+                index === selectedBucket && "ring-2 ring-ember",
+              )}
               onClick={() => { if (first === last) openDay(first); else setSelectedBucket(index); }}>
               <span className="block">{label(first)}</span>
-              <span className="block">{total ? `${done}/${total}` : "-"}</span>
+              <span className={cn("block", !embedded && "mt-0.5 font-semibold")}>{total ? `${done}/${total}` : "-"}</span>
+              {!embedded && <span aria-hidden="true" className="mt-1.5 block h-1 overflow-hidden rounded-full bg-surface-2">
+                <span className="block h-full rounded-full bg-ember transition-[width]" style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }} />
+              </span>}
             </button>
           );
         })}

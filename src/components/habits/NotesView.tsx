@@ -8,6 +8,8 @@ import { Search, Pin, Plus, Trash2, Edit3, X, FileText } from "lucide-react";
 import FolderFloat from "@/components/ui/FolderFloat";
 import { toast } from "sonner";
 
+const NOTE_PROMPTS = ["Daily reflection", "Morning gratitude", "Workout and energy", "Evening wind down"];
+
 export function NotesView({ createRequest = 0 }: { createRequest?: number }) {
   const { notes } = useNotesStore();
   const [search, setSearch] = useState("");
@@ -16,6 +18,7 @@ export function NotesView({ createRequest = 0 }: { createRequest?: number }) {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [color, setColor] = useState<string | undefined>(undefined);
+  const [showVisualBrowser, setShowVisualBrowser] = useState(false);
 
   const filteredNotes = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -44,21 +47,6 @@ export function NotesView({ createRequest = 0 }: { createRequest?: number }) {
   React.useEffect(() => {
     if (createRequest > 0) handleStartCreate();
   }, [createRequest]);
-
-  const folderItems = useMemo(() => {
-    if (notes.length > 0) {
-      return notes.slice(0, 8).map((n) => ({
-        label: n.title.length > 22 ? `${n.title.slice(0, 20)}…` : n.title,
-        value: n.id,
-      }));
-    }
-    return [
-      { label: "Daily Reflection", value: "Daily Reflection" },
-      { label: "Morning Gratitude", value: "Morning Gratitude" },
-      { label: "Workout & Energy", value: "Workout & Energy" },
-      { label: "Evening Wind Down", value: "Evening Wind Down" },
-    ];
-  }, [notes]);
 
   const handleSave = () => {
     if (editingNote) {
@@ -89,78 +77,108 @@ export function NotesView({ createRequest = 0 }: { createRequest?: number }) {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       {/* Search and New Note Button */}
-      <div className="flex items-center gap-2">
-        <div className="relative flex-1">
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="relative min-w-0 flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search notes..."
-            className="pl-9 bg-surface-1 border-border text-foreground"
+            aria-label="Search notes"
+            className="notes-search-input pl-9 bg-surface-1 border-border text-foreground"
           />
           {search && (
             <button
+              type="button"
               onClick={() => setSearch("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              className="notes-action absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              aria-label="Clear note search"
             >
               <X className="h-4 w-4" />
             </button>
           )}
         </div>
 
-        <Button size="sm" onClick={handleStartCreate} className="gap-1.5 shrink-0">
+        <Button size="sm" onClick={handleStartCreate} className="notes-new-button gap-1.5 shrink-0">
           <Plus className="h-4 w-4" />
           <span>New Note</span>
         </Button>
       </div>
 
-      {/* Interactive Folder & Collection Float (matter-js zero-gravity pills) */}
-      <div className="flex flex-col items-center justify-center pt-1 pb-3 overflow-visible">
-        <FolderFloat
-          items={folderItems}
-          label="Notes Collection"
-          sublabel={notes.length > 0 ? `${notes.length} notes` : "Tap to open"}
-          trigger="click"
-          physics={true}
-          drift={0.35}
-          width={180}
-          height={115}
-          spread={150}
-          lift={24}
-          onSelect={(value) => {
-            if (notes.length > 0) {
-              const matched = notes.find((n) => n.id === value || n.title === value);
-              if (matched) handleStartEdit(matched);
-            } else {
-              setTitle(value);
-              setContent("");
-              setIsCreating(true);
-            }
-          }}
-          folderColor="var(--surface-2, #1E2433)"
-          frontColor="var(--surface, #141824)"
-          paperColor="var(--ember, #F59E0B)"
-          itemColor="var(--surface-2, #1E2433)"
-          itemTextColor="var(--foreground, #F8FAFC)"
-          labelColor="var(--foreground, #F8FAFC)"
-        />
-      </div>
+      {notes.length === 0 && !isCreating && !search.trim() && (
+        <details className="rounded-xl border border-border px-3 py-1">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">Note prompts</summary>
+          <div className="flex flex-wrap gap-2 pb-2">
+            {NOTE_PROMPTS.map((prompt) => (
+              <Button key={prompt} type="button" variant="outline" className="min-h-11"
+                onClick={() => {
+                  handleStartCreate();
+                  setTitle(prompt);
+                }}>
+                {prompt}
+              </Button>
+            ))}
+          </div>
+        </details>
+      )}
+
+      {!isCreating && !editingNote && !search.trim() && (
+        <details className="rounded-xl border border-border px-3 py-1" open={showVisualBrowser}
+          onToggle={(event) => setShowVisualBrowser(event.currentTarget.open)}>
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">Visual note browser</summary>
+          {showVisualBrowser && (
+            <div className="flex justify-center py-3">
+              <FolderFloat
+                items={notes.length
+                  ? notes.slice(0, 8).map((note) => ({ label: note.title, value: note.id }))
+                  : NOTE_PROMPTS.map((prompt) => ({ label: prompt, value: prompt }))}
+                label="Notes"
+                sublabel={notes.length ? `${notes.length} notes` : "Choose a prompt"}
+                trigger="click"
+                physics
+                drift={0.35}
+                width={180}
+                height={115}
+                spread={150}
+                lift={24}
+                folderColor="var(--surface-2)"
+                frontColor="var(--surface)"
+                paperColor="var(--ember)"
+                itemColor="var(--surface-2)"
+                itemTextColor="var(--foreground)"
+                labelColor="var(--foreground)"
+                onSelect={(value) => {
+                  setShowVisualBrowser(false);
+                  const note = notes.find((item) => item.id === value);
+                  if (note) handleStartEdit(note);
+                  else if (notes.length === 0) {
+                    handleStartCreate();
+                    setTitle(value);
+                  }
+                }}
+              />
+            </div>
+          )}
+        </details>
+      )}
 
       {/* Editor Card (Creating or Editing) */}
       {(isCreating || editingNote) && (
-        <div className="p-4 rounded-xl bg-surface-2 border border-border space-y-3 animate-in fade-in">
+        <div className="spark-panel p-4 rounded-xl bg-surface-2 border border-border space-y-3 animate-in fade-in">
           <div className="flex items-center justify-between">
             <span className="text-sm font-semibold text-foreground">
               {editingNote ? "Edit Note" : "New Note"}
             </span>
             <button
+              type="button"
               onClick={() => {
                 setIsCreating(false);
                 setEditingNote(null);
               }}
-              className="text-muted-foreground hover:text-foreground"
+              className="notes-action text-muted-foreground hover:text-foreground"
+              aria-label="Close note editor"
             >
               <X className="h-4 w-4" />
             </button>
@@ -211,34 +229,40 @@ export function NotesView({ createRequest = 0 }: { createRequest?: number }) {
           {filteredNotes.map((note) => (
             <div
               key={note.id}
-              className="p-3.5 rounded-xl bg-surface-1 border border-border/70 hover:border-border transition-all flex flex-col justify-between group"
+              className="spark-panel min-w-0 p-3.5 rounded-xl bg-surface-1 border border-border/70 hover:border-border transition-all flex flex-col justify-between group"
             >
-              <div>
-                <div className="flex items-start justify-between gap-2 mb-1.5">
-                  <h4 className="font-semibold text-foreground text-sm line-clamp-1">
+              <div className="min-w-0">
+                <div className="mb-1.5 flex flex-col gap-1.5 sm:flex-row sm:items-start sm:justify-between sm:gap-2">
+                  <h4 className="min-w-0 break-words font-semibold text-foreground text-sm [overflow-wrap:anywhere]">
                     {note.title}
                   </h4>
                   <div className="flex items-center gap-1 shrink-0">
                     <button
+                      type="button"
                       onClick={() => noteActions.pinNote(note.id)}
-                      className={`p-1 rounded hover:bg-surface-2 transition-colors ${
+                      className={`notes-action rounded hover:bg-surface-2 transition-colors ${
                         note.pinned ? "text-primary" : "text-muted-foreground/60 hover:text-foreground"
                       }`}
                       title={note.pinned ? "Unpin Note" : "Pin Note"}
+                      aria-label={note.pinned ? "Unpin note" : "Pin note"}
                     >
                       <Pin className="h-3.5 w-3.5" />
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleStartEdit(note)}
-                      className="p-1 rounded text-muted-foreground/60 hover:text-foreground hover:bg-surface-2 transition-colors"
+                      className="notes-action rounded text-muted-foreground/60 hover:text-foreground hover:bg-surface-2 transition-colors"
                       title="Edit Note"
+                      aria-label="Edit note"
                     >
                       <Edit3 className="h-3.5 w-3.5" />
                     </button>
                     <button
+                      type="button"
                       onClick={() => noteActions.deleteNote(note.id)}
-                      className="p-1 rounded text-muted-foreground/60 hover:text-destructive hover:bg-surface-2 transition-colors"
+                      className="notes-action rounded text-muted-foreground/60 hover:text-destructive hover:bg-surface-2 transition-colors"
                       title="Delete Note"
+                      aria-label="Delete note"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

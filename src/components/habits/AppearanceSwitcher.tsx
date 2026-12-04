@@ -21,6 +21,7 @@ export type IconStyleOption = "signature-spark" | "minimal-modern" | "pixel-retr
 interface AppearanceSwitcherProps {
   className?: string;
   defaultTab?: "appearance" | "style";
+  embedded?: boolean;
 }
 
 const STORAGE_KEYS = {
@@ -32,6 +33,7 @@ const STORAGE_KEYS = {
 export const AppearanceSwitcher: React.FC<AppearanceSwitcherProps> = ({
   className,
   defaultTab = "appearance",
+  embedded = false,
 }) => {
   const { settings } = useHabitStore();
   const [activeTab, setActiveTab] = useState<"appearance" | "style">(defaultTab);
@@ -95,14 +97,16 @@ export const AppearanceSwitcher: React.FC<AppearanceSwitcherProps> = ({
   const orderedThemeModes: ThemeMode[] = ["minimal", "classic", "expressive"];
 
   return (
-    <div className={cn("space-y-4", className)}>
+    <div className={cn("space-y-4", !embedded && "min-w-0", className)}>
       {/* Tab Segmented Control */}
-      <div className="flex rounded-xl bg-surface-2 p-1 border border-white/5">
+      <div className={cn("flex rounded-xl bg-surface-2 p-1 border border-white/5", !embedded && "min-w-0")}>
         <button
           type="button"
           onClick={() => setActiveTab("appearance")}
+          aria-pressed={activeTab === "appearance"}
           className={cn(
             "flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer",
+            !embedded && "min-h-11 min-w-0",
             activeTab === "appearance"
               ? "bg-surface text-foreground shadow-sm font-bold"
               : "text-muted-foreground hover:text-foreground"
@@ -114,8 +118,10 @@ export const AppearanceSwitcher: React.FC<AppearanceSwitcherProps> = ({
         <button
           type="button"
           onClick={() => setActiveTab("style")}
+          aria-pressed={activeTab === "style"}
           className={cn(
             "flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer",
+            !embedded && "min-h-11 min-w-0",
             activeTab === "style"
               ? "bg-surface text-foreground shadow-sm font-bold"
               : "text-muted-foreground hover:text-foreground"
@@ -128,15 +134,7 @@ export const AppearanceSwitcher: React.FC<AppearanceSwitcherProps> = ({
 
       {activeTab === "appearance" ? (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="kicker">Theme &amp; Aesthetics</p>
-              <h3 className="font-display text-base font-bold text-foreground">Tri-Modal Appearance</h3>
-            </div>
-            <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2.5 py-1 text-[11px] font-semibold text-faint">
-              <Palette className="size-3 text-ember" /> 100% Offline
-            </span>
-          </div>
+          <h3 className="font-display text-base font-bold text-foreground">Theme</h3>
 
           {/* 3 Interactive Theme Preview Cards: 1. Classic, 2. Expressive, 3. Minimal */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -149,8 +147,10 @@ export const AppearanceSwitcher: React.FC<AppearanceSwitcherProps> = ({
                   key={mode}
                   type="button"
                   onClick={() => handleSelectTheme(mode)}
+                  aria-pressed={isSelected}
                   className={cn(
                     "relative flex flex-col justify-between p-4 rounded-2xl border text-left transition-all duration-200 cursor-pointer overflow-hidden group",
+                    !embedded && "min-w-0",
                     isSelected
                       ? "border-ember bg-surface-2 ring-2 ring-ember/40 shadow-md scale-[1.01]"
                       : "border-border/40 bg-surface hover:bg-surface-2/60"
@@ -167,7 +167,7 @@ export const AppearanceSwitcher: React.FC<AppearanceSwitcherProps> = ({
                     <p className="font-bold text-sm text-foreground flex items-center gap-1.5">
                       {cfg.name}
                     </p>
-                    <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-1">
+                    <p className={cn("text-[11px] text-muted-foreground mt-0.5", embedded ? "line-clamp-1" : "break-words [overflow-wrap:anywhere]")}>
                       {cfg.subtitle}
                     </p>
                   </div>
@@ -251,14 +251,15 @@ export const AppearanceSwitcher: React.FC<AppearanceSwitcherProps> = ({
               </span>
               <div>
                 <p className="font-semibold text-xs text-foreground flex items-center gap-1.5">
-                  Solar Circadian Theme Glide
+                  Warm colors at night
                 </p>
                 <p className="text-[11px] text-faint">
-                  Glides night temperature toward warm blue-light-reduced amber (0 GPS requests)
+                  Switches to warmer colors at night.
                 </p>
               </div>
             </div>
             <Switch
+              aria-label="Warm colors at night"
               checked={isGlideEnabled}
               onCheckedChange={handleToggleGlide}
             />
@@ -267,19 +268,14 @@ export const AppearanceSwitcher: React.FC<AppearanceSwitcherProps> = ({
       ) : (
         /* App Style Tab: Typography, Density, Icon Style */
         <div className="space-y-4">
-          <div>
-            <p className="kicker">Visual Layout &amp; Type</p>
-            <h3 className="font-display text-base font-bold text-foreground">App Style Configuration</h3>
-          </div>
-
           {/* 1. Typography Options */}
-          <div className="space-y-2">
+          <div className={cn("space-y-2", !embedded && "min-w-0")}>
             <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-              <Type className="size-3.5 text-ember" /> Typography
+              <Type className="size-3.5 text-ember" /> Text style
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className={cn("grid gap-2", embedded ? "grid-cols-3" : "grid-cols-1 sm:grid-cols-2")}>
               {[
-                { id: "theme-default", name: "Follow theme", desc: "Use the selected theme?s fonts" },
+                { id: "theme-default", name: "Follow theme", desc: embedded ? "Use the selected theme?s fonts" : "Use the selected theme's fonts" },
                 { id: "modern-sans", name: "Modern Sans", desc: "Inter geometric clean" },
                 { id: "humanist-display", name: "Humanist", desc: "Mozilla headline editorial" },
                 { id: "compact-mono", name: "Compact Mono", desc: "Geist tabular code" },
@@ -288,24 +284,26 @@ export const AppearanceSwitcher: React.FC<AppearanceSwitcherProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectFont(item.id as TypographyOption)}
+                  aria-pressed={font === item.id}
                   className={cn(
                     "p-3 rounded-2xl border text-left transition-all cursor-pointer",
+                    !embedded && "min-h-11 min-w-0",
                     font === item.id
                       ? "bg-surface-2 border-ember ring-1 ring-ember text-foreground shadow-sm"
                       : "bg-surface border-white/5 text-muted-foreground hover:text-foreground"
                   )}
                 >
                   <p className="font-bold text-xs">{item.name}</p>
-                  <p className="text-[10px] text-muted-foreground mt-0.5 line-clamp-1">{item.desc}</p>
+                  <p className={cn("text-[10px] text-muted-foreground mt-0.5", embedded ? "line-clamp-1" : "break-words [overflow-wrap:anywhere]")}>{item.desc}</p>
                 </button>
               ))}
             </div>
           </div>
 
           {/* 2. Display Density */}
-          <div className="space-y-2">
+          <div className={cn("space-y-2", !embedded && "min-w-0")}>
             <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-              <LayoutGrid className="size-3.5 text-ember" /> Display Density
+              <LayoutGrid className="size-3.5 text-ember" /> Spacing
             </label>
             <div className="grid grid-cols-2 gap-2">
               {[
@@ -316,8 +314,10 @@ export const AppearanceSwitcher: React.FC<AppearanceSwitcherProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectDensity(item.id as DensityOption)}
+                  aria-pressed={density === item.id}
                   className={cn(
                     "p-3 rounded-2xl border text-left transition-all cursor-pointer",
+                    !embedded && "min-h-11 min-w-0",
                     density === item.id
                       ? "bg-surface-2 border-ember ring-1 ring-ember text-foreground shadow-sm"
                       : "bg-surface border-white/5 text-muted-foreground hover:text-foreground"
@@ -331,13 +331,13 @@ export const AppearanceSwitcher: React.FC<AppearanceSwitcherProps> = ({
           </div>
 
           {/* 3. Icon Style */}
-          <div className="space-y-2">
+          <div className={cn("space-y-2", !embedded && "min-w-0")}>
             <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
               <Sparkles className="size-3.5 text-ember" /> Icon Style
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className={cn("grid gap-2", embedded ? "grid-cols-3" : "grid-cols-1 sm:grid-cols-3")}>
               {[
-                { id: "signature-spark", name: "⚡ SparkMark", desc: "Botanical gold spark" },
+                { id: "signature-spark", name: embedded ? "⚡ SparkMark" : "SparkMark", desc: "Botanical gold spark" },
                 { id: "minimal-modern", name: "Minimal", desc: "Clean line geometry" },
                 { id: "pixel-retro", name: "Pixel Retro", desc: "16-bit pixel nostalgia" },
               ].map((item) => (
@@ -345,8 +345,10 @@ export const AppearanceSwitcher: React.FC<AppearanceSwitcherProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectIconStyle(item.id as IconStyleOption)}
+                  aria-pressed={iconStyle === item.id}
                   className={cn(
                     "p-3 rounded-2xl border text-left transition-all cursor-pointer",
+                    !embedded && "min-h-11 min-w-0",
                     iconStyle === item.id
                       ? "bg-surface-2 border-ember ring-1 ring-ember text-foreground shadow-sm"
                       : "bg-surface border-white/5 text-muted-foreground hover:text-foreground"

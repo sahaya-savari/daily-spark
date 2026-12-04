@@ -2,7 +2,7 @@ import React from "react";
 import { cn } from "@/lib/utils";
 import {
   CalendarCheck2,
-  CheckSquare,
+  ListChecks,
   Plus,
   BarChart3,
   Settings,
@@ -100,7 +100,7 @@ export const MaterialMenu = createMaterialIcon("M3 18h18v-2H3v2zm0-5h18v-2H3v2zm
 
 // Export modern, crisp Lucide vector icons
 export const PixelHome = createLucideIcon(CalendarCheck2);
-export const PixelCheckList = createLucideIcon(CheckSquare);
+export const PixelCheckList = createLucideIcon(ListChecks);
 export const PixelPlus = createLucideIcon(Plus);
 export const PixelChart = createLucideIcon(BarChart3);
 export const PixelSettings = createLucideIcon(Settings);

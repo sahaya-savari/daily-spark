@@ -586,7 +586,7 @@ describe("Empirical Challenger - Milestone 1 Stress Suite", () => {
 
       expect(screen.getByRole("heading", { name: /create something/i })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /new habit/i })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /new collection/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /new routine/i })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /new note/i })).toBeInTheDocument();
     });
   });
