@@ -91,6 +91,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools platforms;android-36
       - run: npm ci
       - run: npm run build:android
       - name: Build Android candidate (unsigned without private signing configuration)

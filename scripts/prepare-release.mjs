@@ -27,7 +27,7 @@ const assets = definitions.map(([platform,architecture,suffix]) => {
     sha256:available?createHash("sha256").update(fs.readFileSync(file)).digest("hex"):null,
     signingStatus:"not-verified",published:false,
     plannedGithubUrl:`https://github.com/sahaya-savari/daily-spark/releases/download/v${version}/${filename}`,
-    plannedGitlabUrl:`https://gitlab.com/api/v4/projects/88371373/packages/generic/daily-spark/${version}/${filename}`};
+    plannedGitlabUrl:`https://gitlab.com/api/v4/projects/88371373/packages/generic/daily-spark/${version}-build.${config.buildNumber}/${filename}`};
 });
 const dirty=Boolean(execFileSync("git",["status","--porcelain"],{encoding:"utf8"}).trim());
 const androidAsset = assets.find(asset => asset.platform === "android");
