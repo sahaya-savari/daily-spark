@@ -1,6 +1,15 @@
 # Android reminder update verification - 2026-12-03
 
-The notification tests on this page were run on product **1.0.1**, internal build **100006**. The current local source candidate is **1.0.1 / 100015**. The candidate still needs a separate device check.
+## Build 100015 device verification on 2026-12-04
+
+Daily Spark **1.0.1 / 100015** installed in place over **1.0.4 / 100013** on the OPPO CPH2569. The installed APK matched the staged SHA-256 `4156fd0747e542d38c1add265fd781eb8d81575caca773528673a3bbd382a3a7`. All five existing habits remained.
+
+- A temporary habit reminder was scheduled for 08:47 IST and observed by 08:48:13. Android posted it with the ember accent, Complete, and Snooze 5 min.
+- Snooze dismissed the notification and scheduled the follow-up for 08:53:38. The follow-up was observed by 08:55:35. Android delivered it after the five-minute target.
+- Complete marked only the temporary habit as done. The app still showed the check-in after reopening. The temporary habit was deleted, and Today returned to 0 of 5 completed.
+- Phone checks covered all seven Settings sections, navigation, the habit form and preview, check-in and undo, Routines, Notes, Progress Calendar, and reminder diagnostics. Widget pinning, app lock authentication, and encrypted restore were outside this device pass.
+
+The behavior and older evidence below include build **100006**. Publishing is on hold until the owner explicitly requests it.
 
 ## Behavior
 
