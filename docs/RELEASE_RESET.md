@@ -1,14 +1,14 @@
-# Fresh v1.0.1 candidate - not published
+# Daily Spark v1.0.1 release
 
-This document is the current release procedure. Older roadmap claims are historical. The owner authorized the unified v1.0.1 rollout after verification. The final Android upgrade check remains pending. Verify the replacement release and its downloads before removing superseded public releases.
+Daily Spark v1.0.1 build 100015 is published on GitHub, GitLab, and both website hosts. The signed Android APK passed the in-place upgrade and reminder checks on the OPPO CPH2569. The F-Droid submission was updated and remains under review.
 
 ## Product version and internal build
 
-`package.json` defines the product version. `release.config.json` tracks the increasing internal build number. The local layout candidate is **1.0.1 / 100015**. The public build is **100004**. The notification device checks recorded in `docs/NOTIFICATION_VERIFICATION.md` cover **100006**. Run `npm run sync-version` to synchronize Android and Tauri/Cargo version fields.
+`package.json` defines the product version. `release.config.json` tracks the increasing internal build number. The public build is **1.0.1 / 100015**. See `docs/NOTIFICATION_VERIFICATION.md` for the device checks. Run `npm run sync-version` to synchronize Android and Tauri/Cargo version fields.
 
 Android application ID and existing signing keys are unchanged. Tauri identifier and profile locations are unchanged. Windows explicitly permits the public-version downgrade; actual in-place upgrade still needs verification. Mac/Linux package replacement must be tested with exported backups before claiming upgrade safety.
 
-Old apps compare semantic versions and may not offer 1.0.1 automatically. Their users need a one-time manual download. New builds read the canonical GitHub release channel and the `<!-- daily-spark-build: 100004 -->` marker, comparing internal builds. They ignore legacy release metadata without a build number rather than recommending an older binary with a larger public version.
+Old apps compare semantic versions and may not offer 1.0.1 automatically. Their users need a one-time manual download. New builds read the canonical GitHub release channel and the `<!-- daily-spark-build: 100015 -->` marker, comparing internal builds. They ignore legacy release metadata without a build number.
 
 ## Local packages
 
@@ -22,13 +22,13 @@ Old apps compare semantic versions and may not offer 1.0.1 automatically. Their 
 
 The artifact-only workflow prepares the same candidate set when separately authorized to run remotely. Use the signed APK with the previous public certificate for direct downloads. The workflow also generates an unsigned APK for CI verification. A clean commit, verified matching signing certificates, full platform QA and signing/notarization status are required before promotion.
 
-## Publication and historical cleanup - later authorized work
+## Publication and historical cleanup
 
-The existing public `v1.0.1` tag points at an older release. Before reusing it, preserve its commit reference, tag metadata, all historical assets, checksums and release descriptions in an owner-controlled recovery archive. Verify retrieval. Do not rewrite branch history or delete user data.
+The public `v1.0.1` tag points to `234374d685fc8f116c8d7db0dd53356b3a161ec3` on both hosts. The previous release files, checksums, and metadata were archived before replacement. The old public release listings were removed after the new downloads passed verification. Historical tags remain available.
 
-Once ALL candidate packages are verified from one source commit, prepare one matching GitHub/GitLab release and one published manifest. Publish only with explicit authorization, explicitly select it as latest despite the lower semantic version, update controlled links and verify checksums and live pages. Only then remove superseded public releases/assets and replace the collision tag as authorized. Record external old URLs that will stop working. No cleanup has been performed by the implementation scripts.
+For future releases, verify every package against the candidate commit before publishing. Select the authorized release as latest, update the website links, and check the downloads on both hosts before removing superseded release entries. Record which historical download URLs will stop working.
 
-`src/lib/publishedRelease.json` continues to describe existing downloads until promotion is real. Never change it to advertise missing files. Update it and static metadata from the verified unified manifest during publication. GitLab publishing requires an explicit `PUBLISH_STABLE_RELEASE=true` switch; setting this switch is not itself authorization.
+`src/lib/publishedRelease.json` describes current downloads. Update it and static metadata from the verified unified manifest during publication. On GitLab, changes to release metadata on the default branch trigger mirroring. The mirror job checks for a stable GitHub release with the matching internal build number and verifies its checksums before upload.
 
 ## Security and QA limits
 

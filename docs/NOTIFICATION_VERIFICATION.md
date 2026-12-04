@@ -9,7 +9,7 @@ Daily Spark **1.0.1 / 100015** installed in place over **1.0.4 / 100013** on the
 - Complete marked only the temporary habit as done. The app still showed the check-in after reopening. The temporary habit was deleted, and Today returned to 0 of 5 completed.
 - Phone checks covered all seven Settings sections, navigation, the habit form and preview, check-in and undo, Routines, Notes, Progress Calendar, and reminder diagnostics. Widget pinning, app lock authentication, and encrypted restore were outside this device pass.
 
-The behavior and older evidence below include build **100006**. Publishing is on hold until the owner explicitly requests it.
+The behavior and older evidence below include build **100006**.
 
 ## Behavior
 
