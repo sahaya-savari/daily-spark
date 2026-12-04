@@ -1,6 +1,6 @@
 # Fresh v1.0.1 candidate - not published
 
-This document is the current release procedure. Older roadmap claims are historical. Source changes are authorized to be pushed to GitHub and GitLab; deployments, release publication, public deletions and tag replacement are not authorized.
+This document is the current release procedure. Older roadmap claims are historical. The owner authorized the unified v1.0.1 rollout after verification. The final Android upgrade check remains pending. Verify the replacement release and its downloads before removing superseded public releases.
 
 ## Product version and internal build
 
@@ -20,7 +20,7 @@ Old apps compare semantic versions and may not offer 1.0.1 automatically. Their 
 6. Mac: build DMGs on macOS for ARM/Intel and collect with `macos-arm64 aarch64-apple-darwin` / `macos-x64 x86_64-apple-darwin`.
 7. Run `npm run prepare:release`. It writes local asset sizes, SHA-256 values, source/dirty provenance and release notes. Missing artifacts and unverified signing remain explicit. It never publishes and never marks a candidate ready automatically.
 
-The artifact-only workflow prepares the same candidate set when separately authorized to run remotely. Its unsigned Android fallback is not an acceptable update for signed installations. A clean commit, verified matching signing certificates, full platform QA and signing/notarization status are required before promotion.
+The artifact-only workflow prepares the same candidate set when separately authorized to run remotely. Use the signed APK with the previous public certificate for direct downloads. The workflow also generates an unsigned APK for CI verification. A clean commit, verified matching signing certificates, full platform QA and signing/notarization status are required before promotion.
 
 ## Publication and historical cleanup - later authorized work
 

@@ -2,12 +2,47 @@
   "schemaVersion": 1,
   "status": "published",
   "assets": {
-    "android": { "version": "1.0.1", "tag": "v1.0.1", "filename": "Daily-Spark-v1.0.1.apk", "sizeBytes": 5476378 },
-    "windows": { "version": "1.0.1", "tag": "v1.0.1", "filename": "Daily-Spark-v1.0.1-windows-x64-setup.exe", "sizeBytes": 2762993 },
-    "windowsOffline": { "version": "1.0.1", "tag": "v1.0.1", "filename": "Daily-Spark-v1.0.1-windows-x64-offline-setup.exe", "sizeBytes": 300935867 },
-    "linux": { "version": "1.0.1", "tag": "v1.0.1", "filename": "Daily-Spark-v1.0.1-linux-x86_64.AppImage", "sizeBytes": 83429880 },
-    "linuxDeb": { "version": "1.0.1", "tag": "v1.0.1", "filename": "Daily-Spark-v1.0.1-linux-amd64.deb", "sizeBytes": 5353358 },
-    "macArm": { "version": "1.0.1", "tag": "v1.0.1", "filename": "Daily-Spark-v1.0.1-macos-arm64.dmg", "sizeBytes": 6922754 },
-    "macIntel": { "version": "1.0.1", "tag": "v1.0.1", "filename": "Daily-Spark-v1.0.1-macos-x64.dmg", "sizeBytes": 7009532 }
+    "android": {
+      "version": "1.0.1",
+      "tag": "v1.0.1",
+      "filename": "Daily-Spark-v1.0.1.apk",
+      "sizeBytes": 5519188
+    },
+    "windows": {
+      "version": "1.0.1",
+      "tag": "v1.0.1",
+      "filename": "Daily-Spark-v1.0.1-windows-x64-setup.exe",
+      "sizeBytes": 2765941
+    },
+    "windowsOffline": {
+      "version": "1.0.1",
+      "tag": "v1.0.1",
+      "filename": "Daily-Spark-v1.0.1-windows-x64-offline-setup.exe",
+      "sizeBytes": 301313058
+    },
+    "linux": {
+      "version": "1.0.1",
+      "tag": "v1.0.1",
+      "filename": "Daily-Spark-v1.0.1-linux-x86_64.AppImage",
+      "sizeBytes": 83442168
+    },
+    "linuxDeb": {
+      "version": "1.0.1",
+      "tag": "v1.0.1",
+      "filename": "Daily-Spark-v1.0.1-linux-amd64.deb",
+      "sizeBytes": 5358798
+    },
+    "macArm": {
+      "version": "1.0.1",
+      "tag": "v1.0.1",
+      "filename": "Daily-Spark-v1.0.1-macos-arm64.dmg",
+      "sizeBytes": 6926890
+    },
+    "macIntel": {
+      "version": "1.0.1",
+      "tag": "v1.0.1",
+      "filename": "Daily-Spark-v1.0.1-macos-x64.dmg",
+      "sizeBytes": 7013220
+    }
   }
 }
