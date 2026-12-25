@@ -1,22 +1,21 @@
 import React, { useState, useEffect } from "react";
-import { Check, Sun, Moon, Palette, Type, LayoutGrid, Sparkles } from "lucide-react";
+import { Check, Sun, Moon, Palette, Type, LayoutGrid } from "lucide-react";
 import {
   type ThemeMode,
   THEME_CONFIGS,
   getStoredTheme,
   setStoredTheme,
-  accentInk,
+  normalizeThemeMode,
   resetStoredInterfacePreferences,
-  type ColorMode,
   applyStoredInterfacePreferences,
+  type ColorMode,
 } from "@/lib/habits/appearance";
 import { useHabitStore, habitActions } from "@/lib/habits/store";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
-export type TypographyOption = "theme-default" | "modern-sans" | "humanist-display" | "compact-mono";
+export type TypographyOption = "theme-default" | "modern-sans" | "compact-mono";
 export type DensityOption = "comfortable" | "compact";
-export type IconStyleOption = "signature-spark" | "minimal-modern" | "pixel-retro";
 
 interface AppearanceSwitcherProps {
   className?: string;
@@ -27,7 +26,6 @@ interface AppearanceSwitcherProps {
 const STORAGE_KEYS = {
   font: "dailyspark_font_style",
   density: "dailyspark_density",
-  iconStyle: "dailyspark_icon_style",
 };
 
 export const AppearanceSwitcher: React.FC<AppearanceSwitcherProps> = ({
@@ -37,34 +35,33 @@ export const AppearanceSwitcher: React.FC<AppearanceSwitcherProps> = ({
 }) => {
   const { settings } = useHabitStore();
   const [activeTab, setActiveTab] = useState<"appearance" | "style">(defaultTab);
-  const currentMode = settings.themeMode || getStoredTheme();
+  const currentMode = normalizeThemeMode(settings.themeMode || getStoredTheme());
   const [isGlideEnabled, setIsGlideEnabled] = useState<boolean>(
-    () => settings.solarCircadianGlide !== false
+    () => settings.solarCircadianGlide !== false,
   );
 
   const [font, setFont] = useState<TypographyOption>(() => {
     if (typeof window === "undefined") return "theme-default";
-    return (localStorage.getItem(STORAGE_KEYS.font) as TypographyOption) || "theme-default";
+    const stored = localStorage.getItem(STORAGE_KEYS.font);
+    return stored === "modern-sans" || stored === "compact-mono" ? stored : "theme-default";
   });
 
   const [density, setDensity] = useState<DensityOption>(() => {
     if (typeof window === "undefined") return "comfortable";
-    return (localStorage.getItem(STORAGE_KEYS.density) as DensityOption) || "comfortable";
-  });
-
-  const [iconStyle, setIconStyle] = useState<IconStyleOption>(() => {
-    if (typeof window === "undefined") return "signature-spark";
-    return (localStorage.getItem(STORAGE_KEYS.iconStyle) as IconStyleOption) || "signature-spark";
+    return localStorage.getItem(STORAGE_KEYS.density) === "compact" ? "compact" : "comfortable";
   });
 
   useEffect(() => {
     if (typeof document === "undefined") return;
     applyStoredInterfacePreferences(currentMode);
-  }, [font, density, iconStyle, currentMode]);
+  }, [font, density, currentMode]);
 
-  const handleSelectTheme = (mode: ThemeMode) => {
+  const handleSelectTheme = (mode: "light" | "dark") => {
     setStoredTheme(mode);
-    habitActions.updateSettings({ themeMode: mode });
+    habitActions.updateSettings({
+      themeMode: mode as ThemeMode,
+      colorMode: mode as ColorMode,
+    });
   };
 
   const handleToggleGlide = (enabled: boolean) => {
@@ -86,33 +83,27 @@ export const AppearanceSwitcher: React.FC<AppearanceSwitcherProps> = ({
     }
   };
 
-  const handleSelectIconStyle = (i: IconStyleOption) => {
-    setIconStyle(i);
-    if (typeof window !== "undefined") {
-      localStorage.setItem(STORAGE_KEYS.iconStyle, i);
-    }
-  };
-
-  // 1. Classic, 2. Expressive, 3. Minimal
-  const orderedThemeModes: ThemeMode[] = ["minimal", "classic", "expressive"];
+  const modes: Array<{ id: "light" | "dark"; icon: typeof Sun; swatch: string; card: string }> = [
+    { id: "light", icon: Sun, swatch: "#F3F2EE", card: "#FFFFFF" },
+    { id: "dark", icon: Moon, swatch: "#121210", card: "#1B1B18" },
+  ];
 
   return (
     <div className={cn("space-y-4", !embedded && "min-w-0", className)}>
-      {/* Tab Segmented Control */}
-      <div className={cn("flex rounded-xl bg-surface-2 p-1 border border-white/5", !embedded && "min-w-0")}>
+      {/* Segmented Control */}
+      <div className="flex rounded-full border border-border bg-surface-soft p-1">
         <button
           type="button"
           onClick={() => setActiveTab("appearance")}
           aria-pressed={activeTab === "appearance"}
           className={cn(
-            "flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer",
-            !embedded && "min-h-11 min-w-0",
+            "flex flex-1 min-h-10 items-center justify-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer",
             activeTab === "appearance"
-              ? "bg-surface text-foreground shadow-sm font-bold"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-ink text-surface shadow-sm"
+              : "text-ink-secondary hover:text-ink",
           )}
         >
-          <Palette className="size-3.5 text-ember" />
+          <Palette className="size-3.5" aria-hidden="true" />
           <span>Appearance</span>
         </button>
         <button
@@ -120,249 +111,170 @@ export const AppearanceSwitcher: React.FC<AppearanceSwitcherProps> = ({
           onClick={() => setActiveTab("style")}
           aria-pressed={activeTab === "style"}
           className={cn(
-            "flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer",
-            !embedded && "min-h-11 min-w-0",
+            "flex flex-1 min-h-10 items-center justify-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer",
             activeTab === "style"
-              ? "bg-surface text-foreground shadow-sm font-bold"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-ink text-surface shadow-sm"
+              : "text-ink-secondary hover:text-ink",
           )}
         >
-          <Type className="size-3.5 text-ember" />
-          <span>App Style</span>
+          <LayoutGrid className="size-3.5" aria-hidden="true" />
+          <span>Type &amp; Density</span>
         </button>
       </div>
 
       {activeTab === "appearance" ? (
         <div className="space-y-4">
-          <h3 className="font-display text-base font-bold text-foreground">Theme</h3>
-
-          {/* 3 Interactive Theme Preview Cards: 1. Classic, 2. Expressive, 3. Minimal */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {orderedThemeModes.map((mode) => {
-              const cfg = THEME_CONFIGS[mode];
-              const isSelected = currentMode === mode;
-
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {modes.map(({ id, icon: Icon, swatch, card }) => {
+              const cfg = THEME_CONFIGS[id];
+              const selected = currentMode === id;
               return (
                 <button
-                  key={mode}
+                  key={id}
                   type="button"
-                  onClick={() => handleSelectTheme(mode)}
-                  aria-pressed={isSelected}
+                  onClick={() => handleSelectTheme(id)}
+                  aria-pressed={selected}
                   className={cn(
-                    "relative flex flex-col justify-between p-4 rounded-2xl border text-left transition-all duration-200 cursor-pointer overflow-hidden group",
-                    !embedded && "min-w-0",
-                    isSelected
-                      ? "border-ember bg-surface-2 ring-2 ring-ember/40 shadow-md scale-[1.01]"
-                      : "border-border/40 bg-surface hover:bg-surface-2/60"
+                    "relative flex flex-col items-start gap-3 rounded-[22px] border p-4 text-left transition-all cursor-pointer",
+                    selected
+                      ? "border-ink bg-surface shadow-[var(--shadow-card)] ring-2 ring-ink/10"
+                      : "border-border bg-surface-soft hover:border-border-hi hover:bg-surface",
                   )}
                 >
-                  {/* Checkmark badge */}
-                  {isSelected && (
-                    <span className="absolute top-3 right-3 grid size-5 place-items-center rounded-full bg-ember text-white shadow-sm">
-                      <Check className="size-3" strokeWidth={3} />
-                    </span>
-                  )}
-
-                  <div>
-                    <p className="font-bold text-sm text-foreground flex items-center gap-1.5">
-                      {cfg.name}
-                    </p>
-                    <p className={cn("text-[11px] text-muted-foreground mt-0.5", embedded ? "line-clamp-1" : "break-words [overflow-wrap:anywhere]")}>
-                      {cfg.subtitle}
-                    </p>
-                  </div>
-
-                  {/* Unified Morning Flow card corner radius: rounded-2xl (16px) */}
-                  <div
-                    className="mt-3 p-2.5 rounded-2xl border border-white/10 text-xs space-y-1.5"
-                    style={{
-                      backgroundColor: cfg.bg,
-                      color: cfg.fg,
-                      borderRadius: "16px",
-                    }}
-                  >
-                    <div className="flex items-center justify-between">
+                  <div className="flex w-full items-center justify-between">
+                    <div
+                      className="flex h-10 w-16 items-center justify-center rounded-[12px] border border-black/10 p-1.5"
+                      style={{ backgroundColor: swatch }}
+                    >
                       <span
-                        className="font-bold text-[12px] truncate"
-                        style={{ fontFamily: cfg.fontDisplay }}
-                      >
-                        Morning Flow
+                        className="h-full w-full rounded-[8px] shadow-xs"
+                        style={{ backgroundColor: card }}
+                      />
+                    </div>
+                    {selected ? (
+                      <span className="flex size-6 items-center justify-center rounded-full bg-ink text-surface">
+                        <Check className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
                       </span>
-                      <span
-                        className="size-2 rounded-full"
-                        style={{ backgroundColor: cfg.accent }}
-                      />
-                    </div>
-                    <div className="h-1.5 rounded-full overflow-hidden bg-white/10">
-                      <div
-                        className="h-full w-2/3 rounded-full"
-                        style={{ backgroundColor: cfg.accent }}
-                      />
-                    </div>
+                    ) : (
+                      <Icon className="size-4 text-faint" aria-hidden="true" />
+                    )}
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-ink">{cfg.name}</p>
+                    <p className="mt-0.5 text-xs leading-snug text-faint">{cfg.subtitle}</p>
                   </div>
                 </button>
               );
             })}
           </div>
 
-          <div className="space-y-3 rounded-2xl border border-border bg-surface-2 p-3">
-            <label className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
-              Color mode
-              <select className="min-h-11 rounded-xl border border-border bg-surface px-3" value={settings.colorMode ?? "amoled"}
-                onChange={(event) => habitActions.updateSettings({ colorMode: event.target.value as ColorMode })}>
-                <option value="system">System</option>
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
-                <option value="amoled">AMOLED</option>
-              </select>
-            </label>
-            <label className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
-              Custom accent
-              <input aria-label="Custom accent" className="h-11 w-16 rounded-lg border border-border bg-surface p-1" type="color"
-                value={settings.customAccent ?? THEME_CONFIGS[currentMode].accent}
-                onChange={(event) => habitActions.updateSettings({ customAccent: event.target.value })} />
-            </label>
-            {settings.customAccent && (
-              <p className="w-fit rounded-lg px-3 py-2 text-sm font-semibold" style={{ background: settings.customAccent, color: accentInk(settings.customAccent) }}>Accent preview</p>
-            )}
-            <label className="flex min-h-11 items-center justify-between gap-2 text-sm font-semibold">
-              Reduce motion
-              <Switch checked={settings.reduceMotion === true} onCheckedChange={(checked) => habitActions.updateSettings({ reduceMotion: checked })} />
-            </label>
-            <label className="flex min-h-11 items-center justify-between gap-2 text-sm font-semibold">
-              Haptic feedback
-              <Switch checked={settings.hapticsEnabled !== false} onCheckedChange={(checked) => habitActions.updateSettings({ hapticsEnabled: checked })} />
-            </label>
-            <button type="button" className="min-h-11 text-sm font-semibold text-foreground underline" onClick={() => {
-              resetStoredInterfacePreferences();
-              setFont("theme-default");
-              setDensity("comfortable");
-              setIconStyle("signature-spark");
-              setIsGlideEnabled(true);
-              setStoredTheme("classic");
-              habitActions.updateSettings({ themeMode: "classic", colorMode: "amoled", customAccent: null, solarCircadianGlide: true, reduceMotion: false, hapticsEnabled: true });
-            }}>Reset appearance</button>
-          </div>
-          {/* Solar Circadian Theme Glide Switch */}
-          <div className="rounded-2xl border border-border/40 bg-surface p-3.5 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <span className="grid size-9 place-items-center rounded-xl bg-amber-500/10 text-amber-500">
-                {isGlideEnabled ? <Moon className="size-4" /> : <Sun className="size-4" />}
-              </span>
-              <div>
-                <p className="font-semibold text-xs text-foreground flex items-center gap-1.5">
-                  Warm colors at night
-                </p>
-                <p className="text-[11px] text-faint">
-                  Switches to warmer colors at night.
-                </p>
-              </div>
+          <div className="flex items-center justify-between gap-4 rounded-[18px] border border-border bg-surface-soft px-4 py-3">
+            <div>
+              <p className="text-sm font-semibold text-ink">Accent color</p>
+              <p className="text-xs text-faint">Default orange (#F97316) or pick your own</p>
             </div>
-            <Switch
-              aria-label="Warm colors at night"
-              checked={isGlideEnabled}
-              onCheckedChange={handleToggleGlide}
-            />
+            <div className="flex items-center gap-2">
+              <input
+                type="color"
+                aria-label="Custom accent color"
+                value={
+                  typeof settings.customAccent === "string"
+                    ? settings.customAccent
+                    : "#F97316"
+                }
+                onChange={(e) => habitActions.updateSettings({ customAccent: e.target.value })}
+                className="size-9 cursor-pointer rounded-full border border-border bg-transparent p-0.5"
+              />
+              {settings.customAccent ? (
+                <button
+                  type="button"
+                  onClick={() => habitActions.updateSettings({ customAccent: null })}
+                  className="text-xs font-semibold text-faint hover:text-ink cursor-pointer"
+                >
+                  Reset
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-4 rounded-[18px] border border-border bg-surface-soft px-4 py-3">
+            <div>
+              <p className="text-sm font-semibold text-ink">Evening warmth</p>
+              <p className="text-xs text-faint">Subtle warm shift after sunset</p>
+            </div>
+            <Switch checked={isGlideEnabled} onCheckedChange={handleToggleGlide} />
           </div>
         </div>
       ) : (
-        /* App Style Tab: Typography, Density, Icon Style */
         <div className="space-y-4">
-          {/* 1. Typography Options */}
-          <div className={cn("space-y-2", !embedded && "min-w-0")}>
-            <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-              <Type className="size-3.5 text-ember" /> Text style
-            </label>
-            <div className={cn("grid gap-2", embedded ? "grid-cols-3" : "grid-cols-1 sm:grid-cols-2")}>
-              {[
-                { id: "theme-default", name: "Follow theme", desc: embedded ? "Use the selected theme?s fonts" : "Use the selected theme's fonts" },
-                { id: "modern-sans", name: "Modern Sans", desc: "Inter geometric clean" },
-                { id: "humanist-display", name: "Humanist", desc: "Mozilla headline editorial" },
-                { id: "compact-mono", name: "Compact Mono", desc: "Geist tabular code" },
-              ].map((item) => (
+          <div className="space-y-2">
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-faint">
+              <Type className="size-3.5" aria-hidden="true" /> Typography
+            </p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {(
+                [
+                  { id: "theme-default", label: "Plus Jakarta Sans", note: "Default" },
+                  { id: "modern-sans", label: "Inter", note: "Neutral sans" },
+                  { id: "compact-mono", label: "JetBrains Mono", note: "Monospace" },
+                ] as const
+              ).map((item) => (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => handleSelectFont(item.id as TypographyOption)}
+                  onClick={() => handleSelectFont(item.id)}
                   aria-pressed={font === item.id}
                   className={cn(
-                    "p-3 rounded-2xl border text-left transition-all cursor-pointer",
-                    !embedded && "min-h-11 min-w-0",
+                    "rounded-[16px] border px-3.5 py-3 text-left transition-all cursor-pointer",
                     font === item.id
-                      ? "bg-surface-2 border-ember ring-1 ring-ember text-foreground shadow-sm"
-                      : "bg-surface border-white/5 text-muted-foreground hover:text-foreground"
+                      ? "border-ink bg-surface shadow-[var(--shadow-card)]"
+                      : "border-border bg-surface-soft hover:bg-surface",
                   )}
                 >
-                  <p className="font-bold text-xs">{item.name}</p>
-                  <p className={cn("text-[10px] text-muted-foreground mt-0.5", embedded ? "line-clamp-1" : "break-words [overflow-wrap:anywhere]")}>{item.desc}</p>
+                  <p className="text-xs font-bold text-ink">{item.label}</p>
+                  <p className="text-[11px] text-faint">{item.note}</p>
                 </button>
               ))}
             </div>
           </div>
 
-          {/* 2. Display Density */}
-          <div className={cn("space-y-2", !embedded && "min-w-0")}>
-            <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-              <LayoutGrid className="size-3.5 text-ember" /> Spacing
-            </label>
+          <div className="space-y-2">
+            <p className="text-xs font-bold uppercase tracking-wider text-faint">Card density</p>
             <div className="grid grid-cols-2 gap-2">
-              {[
-                { id: "comfortable", name: "Comfortable", desc: "Roomy touch targets and balanced whitespace" },
-                { id: "compact", name: "Compact", desc: "Dense layout showing more habits per screen" },
-              ].map((item) => (
+              {(["comfortable", "compact"] as const).map((item) => (
                 <button
-                  key={item.id}
+                  key={item}
                   type="button"
-                  onClick={() => handleSelectDensity(item.id as DensityOption)}
-                  aria-pressed={density === item.id}
+                  onClick={() => handleSelectDensity(item)}
+                  aria-pressed={density === item}
                   className={cn(
-                    "p-3 rounded-2xl border text-left transition-all cursor-pointer",
-                    !embedded && "min-h-11 min-w-0",
-                    density === item.id
-                      ? "bg-surface-2 border-ember ring-1 ring-ember text-foreground shadow-sm"
-                      : "bg-surface border-white/5 text-muted-foreground hover:text-foreground"
+                    "min-h-11 rounded-[16px] border px-3.5 text-xs font-semibold capitalize transition-all cursor-pointer",
+                    density === item
+                      ? "border-ink bg-ink text-surface"
+                      : "border-border bg-surface-soft text-ink-secondary hover:bg-surface",
                   )}
                 >
-                  <p className="font-bold text-xs">{item.name}</p>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">{item.desc}</p>
+                  {item}
                 </button>
               ))}
             </div>
           </div>
 
-          {/* 3. Icon Style */}
-          <div className={cn("space-y-2", !embedded && "min-w-0")}>
-            <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-              <Sparkles className="size-3.5 text-ember" /> Icon Style
-            </label>
-            <div className={cn("grid gap-2", embedded ? "grid-cols-3" : "grid-cols-1 sm:grid-cols-3")}>
-              {[
-                { id: "signature-spark", name: embedded ? "⚡ SparkMark" : "SparkMark", desc: "Botanical gold spark" },
-                { id: "minimal-modern", name: "Minimal", desc: "Clean line geometry" },
-                { id: "pixel-retro", name: "Pixel Retro", desc: "16-bit pixel nostalgia" },
-              ].map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => handleSelectIconStyle(item.id as IconStyleOption)}
-                  aria-pressed={iconStyle === item.id}
-                  className={cn(
-                    "p-3 rounded-2xl border text-left transition-all cursor-pointer",
-                    !embedded && "min-h-11 min-w-0",
-                    iconStyle === item.id
-                      ? "bg-surface-2 border-ember ring-1 ring-ember text-foreground shadow-sm"
-                      : "bg-surface border-white/5 text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  <p className="font-bold text-xs">{item.name}</p>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">{item.desc}</p>
-                </button>
-              ))}
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              resetStoredInterfacePreferences();
+              setFont("theme-default");
+              setDensity("comfortable");
+              handleSelectTheme("light");
+              habitActions.updateSettings({ customAccent: null });
+            }}
+            className="text-xs font-semibold text-faint underline-offset-4 hover:text-ink hover:underline cursor-pointer"
+          >
+            Reset appearance to defaults
+          </button>
         </div>
       )}
     </div>
   );
 };
-

@@ -1,9 +1,9 @@
-import { lazy, Suspense, useEffect, useRef, useState, useMemo } from "react";
-import { Link, useLocation, useRouter } from "@tanstack/react-router";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { motion, AnimatePresence } from "motion/react";
 import {
   Smartphone,
   Globe2,
-  Bug,
   Calendar,
   BarChart3,
   CheckCircle2,
@@ -11,22 +11,32 @@ import {
   Download,
   FolderOpen,
   Lock,
-  Monitor,
   ShieldCheck,
-  Terminal,
+  ArrowUpRight,
+  ChevronDown,
+  Github,
+  GitBranch,
+  Package,
+  Flame,
+  Check,
+  Sparkles,
+  Zap,
+  HardDrive,
 } from "lucide-react";
-import {
-  PixelGithub,
-  PixelGitlab,
-  PixelFdroid,
-} from "@/components/ui/pixel-icon";
-import { SiteFooter, SiteHeader, ThemeSelector } from "@/components/landing/SiteChrome";
-import { SparkMark } from "@/components/brand/Logo";
+import { SiteFooter, SiteHeader } from "@/components/landing/SiteChrome";
 import { DeferredToaster } from "@/components/ui/DeferredToaster";
 import { DownloadApkButton } from "@/components/ui/DownloadApkButton";
-import { HeatmapBackdrop } from "@/components/landing/HeatmapBackdrop";
-import { EmberHeroDither } from "@/components/landing/EmberHeroDither";
 import { DemoPhone } from "@/components/landing/DemoPhone";
+import { DotMatrixChart } from "@/components/charts/DotMatrixChart";
+import { MiniTrendChart } from "@/components/charts/MiniTrendChart";
+import { Tilt3DCard } from "@/components/landing/Tilt3DCard";
+import { Habit3DMatrix } from "@/components/landing/Habit3DMatrix";
+import { BlurText } from "@/components/reactbits/BlurText";
+import { ShinyText } from "@/components/reactbits/ShinyText";
+import { SpotlightCard } from "@/components/reactbits/SpotlightCard";
+import { Magnet } from "@/components/reactbits/Magnet";
+import { ClickSpark } from "@/components/reactbits/ClickSpark";
+import { CountUp } from "@/components/reactbits/CountUp";
 import { useReveal } from "@/hooks/use-reveal";
 import { SITE, SITE_FAQS } from "@/lib/site";
 import { PlatformDownloadGrid } from "@/components/landing/PlatformDownloadGrid";
@@ -35,73 +45,62 @@ const ScreensGallery = lazy(() =>
   import("./ScreensGallery").then(({ ScreensGallery: Gallery }) => ({ default: Gallery })),
 );
 
+const EASE_OUT: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
+const HERO_PRESETS = {
+  week: {
+    label: "Week",
+    value: "86%",
+    badge: "+14%",
+    bars: [0.45, 0.72, 0.58, 0.9, 0.75, 0.95, 0.86],
+    trend: [0.5, 0.65, 0.6, 0.88, 0.76, 0.82, 0.94],
+    trendLabels: ["M", "T", "W", "T", "F", "S", "S"],
+  },
+  month: {
+    label: "Month",
+    value: "82%",
+    badge: "+9%",
+    bars: [0.52, 0.68, 0.78, 0.64, 0.82, 0.88, 0.79, 0.92, 0.84],
+    trend: [0.58, 0.62, 0.74, 0.7, 0.85, 0.82, 0.9],
+    trendLabels: ["W1", "W2", "W3", "W4", "W5", "W6", "W7"],
+  },
+  all: {
+    label: "All",
+    value: "91%",
+    badge: "+22%",
+    bars: [0.6, 0.7, 0.76, 0.82, 0.88, 0.84, 0.91, 0.95, 0.92],
+    trend: [0.62, 0.72, 0.79, 0.84, 0.88, 0.9, 0.95],
+    trendLabels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul"],
+  },
+} as const;
 
+const INITIAL_DEMO_HABITS = [
+  { id: "read", title: "Read 20 pages", meta: "18 day streak · Morning", done: true, color: "bg-green-bright" },
+  { id: "walk", title: "Morning walk", meta: "12 day streak · 25 min", done: true, color: "bg-green-bright" },
+  { id: "focus", title: "Deep focus block", meta: "6 day streak · 45 min", done: false, color: "bg-ink" },
+];
 
-const FEATURES = [
-  {
-    icon: CheckCircle2,
-    tag: "Daily",
-    title: "Fast, flexible check-ins",
-    body: "Track simple habits, measurable goals such as water or pages, and habits you want to avoid.",
-  },
-  {
-    icon: FolderOpen,
-    tag: "Organize",
-    title: "Collections & routines",
-    body: "Group existing habits into morning, study, health, or evening routines and complete them in a guided flow.",
-  },
-  {
-    icon: Calendar,
-    tag: "Schedule",
-    title: "Plans that fit real weeks",
-    body: "Choose daily, selected-day, or weekly-target schedules, with pause, snooze, and vacation support.",
-  },
-  {
-    icon: Clock,
-    tag: "Focus",
-    title: "Built-in focus timer",
-    body: "Start a focused session from a habit, use optional ambient sound, and record the time when you finish.",
-  },
-  {
-    icon: BarChart3,
-    tag: "Progress",
-    title: "Useful progress, no pressure",
-    body: "See streaks, completion rates, consistency, and activity patterns without leaderboards or guilt.",
-  },
-  {
-    icon: ShieldCheck,
-    tag: "Local first",
-    title: "Private data & portable backups",
-    body: "Your habits stay on your device. Export, inspect, and restore backups whenever you choose.",
-  },
-  {
-    icon: Calendar,
-    tag: "History",
-    title: "Calendar & Heatmap",
-    body: "Review individual days, monthly completion, and longer activity patterns at a glance.",
-  },
-  {
-    icon: Smartphone,
-    tag: "Android",
-    title: "Home-screen widgets",
-    body: "Check today, your current streak, or recent activity without opening the full app.",
-  },
-] as const;
+const MARQUEE_ITEMS = [
+  "100% Offline-First",
+  "Zero Accounts Required",
+  "No Ads or Paywalls",
+  "No Analytics or Tracking",
+  "Encrypted Local Backups",
+  "Android · Windows · Linux · macOS · Web",
+  "MIT Licensed Open Source",
+  "Calm, Anti-Addictive Design",
+];
 
-const NOT_DOING = [
+const PRINCIPLES = [
   "No AI coaching",
-  "No gamification",
+  "No gamification guilt",
   "No social feeds",
   "No leaderboards",
   "No pushy streaks",
   "No forced reminders",
-  "No automatic data syncing",
+  "No cloud lock-in",
   "No paywalls or ads",
 ] as const;
-
-const btn =
-  "inline-flex items-center justify-center gap-2.5 sm:gap-3 rounded-full border px-6 sm:px-7 py-3.5 sm:py-4 font-display text-sm sm:text-base font-bold tracking-normal transition-all duration-200 max-w-full";
 
 export interface LandingPageProps {
   targetSection?: "features" | "screens" | "get";
@@ -109,478 +108,705 @@ export interface LandingPageProps {
 
 export function LandingPage({ targetSection }: LandingPageProps) {
   useReveal();
-  const location = useLocation();
-  const router = useRouter();
   const [screensReady, setScreensReady] = useState(
-    () => targetSection === "screens" || typeof window === "undefined" || !("IntersectionObserver" in window),
+    () =>
+      targetSection === "screens" ||
+      typeof window === "undefined" ||
+      !("IntersectionObserver" in window),
   );
-  const [screensLoadedOnDemand, setScreensLoadedOnDemand] = useState(false);
+  const [heroRange, setHeroRange] = useState<keyof typeof HERO_PRESETS>("week");
+  const [demoHabits, setDemoHabits] = useState(INITIAL_DEMO_HABITS);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
   const screensSectionRef = useRef<HTMLElement>(null);
   const renderScreens = targetSection === "screens" || screensReady;
   const isHome = !targetSection;
   const FeaturesHeading = targetSection === "features" ? "h1" : "h2";
-  const FeatureCardHeading = targetSection === "features" ? "h2" : "h3";
   const ScreensHeading = targetSection === "screens" ? "h1" : "h2";
+
+  const activePreset = HERO_PRESETS[heroRange];
+  const doneCount = demoHabits.filter((h) => h.done).length;
+  const demoPct = Math.round((doneCount / demoHabits.length) * 100);
+
+  const toggleDemoHabit = (id: string) => {
+    setDemoHabits((prev) =>
+      prev.map((h) => (h.id === id ? { ...h, done: !h.done } : h)),
+    );
+  };
 
   useEffect(() => {
     if (renderScreens) return;
-
-    const section = screensSectionRef.current;
-    if (!section) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          setScreensLoadedOnDemand(true);
+    const node = screensSectionRef.current;
+    if (!node) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
           setScreensReady(true);
-          observer.disconnect();
+          io.disconnect();
         }
       },
-      { rootMargin: "600px 0px" },
+      { rootMargin: "200px" },
     );
-
-    observer.observe(section);
-    return () => observer.disconnect();
+    io.observe(node);
+    return () => io.disconnect();
   }, [renderScreens]);
 
-  useEffect(() => {
-    const hash = window.location.hash.replace(/^#/, "");
-    if (hash === "get") {
-      router.navigate({ to: "/download", replace: true });
-      return;
-    }
-    if (hash === "features") {
-      router.navigate({ to: "/features", replace: true });
-      return;
-    }
-    if (hash === "screens") {
-      router.navigate({ to: "/screens", replace: true });
-      return;
-    }
-
-    const target = location.hash ? location.hash.replace(/^#/, "") : "";
-    if (target) {
-      const timer = setTimeout(() => {
-        const el = document.getElementById(target);
-        if (el) {
-          el.scrollIntoView({ behavior: "smooth" });
-        }
-      }, 100);
-      return () => clearTimeout(timer);
-    } else {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }, [targetSection, location.hash, router]);
-
   return (
-    <div className="relative min-h-screen bg-background w-full max-w-full">
-      <DeferredToaster />
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[90] focus:rounded-[10px] focus:bg-ember focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-primary-foreground"
-      >
-        Skip to content
-      </a>
-      <SiteHeader sticky={targetSection === "screens"} />
+    <ClickSpark sparkColor="#F97316" sparkSize={9} sparkRadius={26} sparkCount={8}>
+      <div className="min-h-screen overflow-x-clip bg-canvas text-ink">
+      <SiteHeader />
 
-      <main id="main" tabIndex={-1} className="w-full max-w-full outline-none">
-        {isHome && <>
-        {/* Hero */}
-        <section className="relative mx-auto grid max-w-[1100px] grid-cols-[minmax(0,1fr)] items-center gap-10 sm:gap-11 px-4 sm:px-6 pb-8 pt-6 sm:pt-12 md:grid-cols-2 md:gap-14 md:pb-[72px] md:pt-[88px] overflow-hidden">
-          {/* dithercn Ember Hero Aura Shader */}
-          <EmberHeroDither />
-
-          {/* Matrix heatmap tile backdrop inspired by habit activity grid */}
-          <HeatmapBackdrop />
-
-          <div className="order-1 md:order-1 flex min-w-0 flex-col items-start text-left w-full max-w-full">
-            {/* Hero badge with optical alignment and cross-platform version tag */}
-            <a
-              href={SITE.releases}
-              target="_blank"
-              rel="noreferrer"
-              className="mb-6 sm:mb-8 inline-flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#141414] py-1.5 pl-2 pr-4 text-xs sm:text-[13.5px] text-[#9A9A9A] transition-all hover:border-white/20 hover:text-white"
-            >
-              <span className="flex size-7 items-center justify-center rounded-lg bg-[rgba(217,161,132,0.14)] text-ember">
-                <Download className="size-4" />
-              </span>
-              <b className="font-sans text-[14.5px] sm:text-[15.5px] font-bold text-white">{SITE.apk.version}</b>
-              <span className="text-[#626262]">·</span>
-              <span className="font-medium text-[#9A9A9A]">Offline-first APK</span>
-            </a>
-
-            <h1 className="font-display text-[clamp(44px,7.5vw,78px)] font-black uppercase tracking-tight leading-[1.02] text-left max-w-full">
-              <span className="block text-white animate-rise-1">Show up.{" "}</span>
-              <span className="block text-ember drop-shadow-[0_4px_28px_var(--ember-glow)] animate-rise-2">Tick it.{" "}</span>
-              <span className="block text-[#9A9A9A] font-bold animate-rise-3">Keep going.</span>
-            </h1>
-            <p className="mb-5 sm:mb-6 mt-4 sm:mt-6 max-w-[42ch] text-[17px] sm:text-[20px] leading-relaxed text-muted-foreground text-left">
-              A free, offline-first habit tracker. One small action a day, per habit. Check it off and watch your streak
-              grow - zero accounts, zero analytics, zero pressure.
-            </p>
-
-            {/* Quick trust & feature pills */}
-            <div className="flex flex-wrap items-center gap-2 mb-6 sm:mb-7 text-xs sm:text-[13px] font-semibold text-faint">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-surface/70 px-3 py-1 text-foreground/85 whitespace-nowrap">
-                <ShieldCheck className="size-3.5 text-ember" /> Core tracking works offline
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-surface/70 px-3 py-1 text-foreground/85 whitespace-nowrap">
-                <Smartphone className="size-3.5 text-ember" /> {SITE.apk.size} APK
-              </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-surface/70 px-3 py-1 text-foreground/85 whitespace-nowrap">
-                <Lock className="size-3.5 text-ember" /> No analytics
-              </span>
-            </div>
-
-            {/* Primary actions */}
-            <div className="grid w-full max-w-lg grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <DownloadApkButton
-                className="btn-ember-glow inline-flex min-h-[48px] min-w-0 items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold uppercase tracking-wide shadow-lg active:scale-95 transition-all sm:px-5"
-              >
-                <span className="flex min-w-0 items-center justify-center gap-2">
-                  <Download className="size-4 shrink-0 stroke-[2.5]" />
-                  <span>Download APK</span>
-                  <span className="shrink-0 font-mono text-[11px] font-semibold opacity-90">({SITE.apk.size})</span>
-                </span>
-              </DownloadApkButton>
-
-              <Link
-                to="/app"
-                className="inline-flex min-h-[48px] min-w-0 items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#171A21] px-5 py-3 text-sm font-semibold text-white whitespace-nowrap transition-all hover:border-white/30 hover:bg-[#1E222B] active:scale-95 shadow-sm sm:text-base"
-              >
-                <Globe2 className="size-4 text-ember" />
-                <span className="whitespace-nowrap">Open Web App</span>
-              </Link>
-            </div>
-
-            <div className="mt-3 w-full max-w-lg rounded-2xl border border-white/10 bg-surface/40 p-2.5 space-y-2.5">
+      <main id="main" tabIndex={-1} className="focus:outline-none">
+        {isHome && (
+          <>
+            {/* HERO SECTION */}
+            <section className="relative mx-auto max-w-[1160px] px-4 pb-14 pt-10 sm:px-6 sm:pt-16 lg:pb-20">
+              {/* Subtle warm ambient radial glow behind hero */}
               <div
-                role="group"
-                aria-label={`Desktop packages, version ${SITE.desktop.version}`}
-                className="grid grid-cols-2 gap-2"
-              >
-                <a
-                  href={SITE.desktop.windowsExe}
-                  className="group flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-xl border border-white/10 bg-surface/70 px-3 py-1.5 text-left transition-colors hover:border-ember/40 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <Monitor aria-hidden="true" className="size-3.5 shrink-0 text-ember" />
-                    <span className="min-w-0">
-                      <span className="block truncate text-xs font-semibold text-foreground">Windows .exe</span>
-                      <span className="block text-[10px] text-faint">{SITE.desktop.version} · Desktop app</span>
-                    </span>
-                  </span>
-                  <Download aria-hidden="true" className="size-3.5 shrink-0 text-ember/80" />
-                </a>
-                <a
-                  href={SITE.desktop.linuxAppImage}
-                  className="group flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-xl border border-white/10 bg-surface/70 px-3 py-1.5 text-left transition-colors hover:border-ember/40 hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <Terminal aria-hidden="true" className="size-3.5 shrink-0 text-ember" />
-                    <span className="min-w-0">
-                      <span className="block truncate text-xs font-semibold text-foreground">Linux archive</span>
-                      <span className="block text-[10px] text-faint">{SITE.desktop.version} · .tar.gz</span>
-                    </span>
-                  </span>
-                  <Download aria-hidden="true" className="size-3.5 shrink-0 text-ember/80" />
-                </a>
-              </div>
-
-              <Link to="/download" className="flex min-h-11 items-center justify-between rounded-xl px-3 text-xs font-semibold text-ember hover:bg-ember/10">macOS - Apple Silicon and Intel<Download aria-hidden="true" className="size-3.5" /></Link>
-              <div role="group" aria-label="More project and release links" className="grid grid-cols-3 gap-1.5 border-t border-white/10 pt-2">
-                <a
-                  href={SITE.repo}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
-                  aria-label="View GitHub source code"
-                >
-                  <PixelGithub aria-hidden="true" className="size-3.5 shrink-0" />
-                  <span className="truncate">GitHub</span>
-                </a>
-                <a
-                  href={SITE.gitlab.releases}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
-                >
-                  <PixelGitlab aria-hidden="true" className="size-3.5 shrink-0 text-[#FC6D26]" />
-                  <span className="truncate">GitLab</span>
-                </a>
-                <a
-                  href={`${SITE.basePath}download#fdroid`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex min-h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-muted-foreground transition-colors hover:bg-white/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
-                >
-                  <PixelFdroid aria-hidden="true" className="size-3.5 shrink-0 text-[#1976D2]" />
-                  <span className="truncate">F-Droid</span>
-                  <span className="rounded-full border border-[#1976D2]/30 bg-[#1976D2]/15 px-1.5 py-0.5 text-[8px] font-bold uppercase text-[#64B5F6]">
-                    Pending
-                  </span>
-                </a>
-              </div>
-            </div>
-            <p className="mt-4 sm:mt-5 text-xs sm:text-[14px] text-faint text-left font-medium">Android 7.0 or superior · No account · No ads</p>
-          </div>
-
-          {/* LOCK A: Single Mobile Phone Preview */}
-          <div className="order-2 mt-6 sm:mt-0 flex min-w-0 flex-col items-center gap-4 md:order-2 w-full max-w-full">
-            <ThemeSelector />
-            <DemoPhone />
-          </div>
-        </section>
-
-        </>}
-
-        {(isHome || targetSection === "features") && <>
-        {/* What it does (Image 2 Upgrade: Bento Capabilities) */}
-        <section
-          id="features"
-          className="reveal anchor-section mx-auto max-w-[1100px] px-4 sm:px-6 py-[56px] sm:py-[72px] overflow-hidden [content-visibility:auto] [contain-intrinsic-size:auto_600px]"
-        >
-          <div className="mb-10 text-left">
-            <span className="font-mono text-xs font-bold tracking-wider uppercase text-ember">
-              Capabilities
-            </span>
-            <FeaturesHeading className="mt-1 font-display text-[32px] sm:text-[38px] md:text-[44px] font-bold uppercase tracking-wide text-white">
-              What it does
-            </FeaturesHeading>
-            <p className="mt-2 text-base sm:text-lg text-[#A0A6B4]">
-              Honest, reliable tools designed to build lasting daily momentum.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 w-full">
-            {FEATURES.map(({ icon: Icon, tag, title, body }) => (
-              <article
-                key={title}
-                className="spotlight-card group flex flex-col justify-between rounded-2xl p-6 text-left transition-all hover:-translate-y-1"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="grid size-11 place-items-center rounded-xl border border-ember/25 bg-ember/10 text-ember transition-transform group-hover:scale-105">
-                      <Icon className="size-5" />
-                    </span>
-                    <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#8A92A3] group-hover:text-ember group-hover:border-ember/30 transition-colors">
-                      {tag}
-                    </span>
-                  </div>
-                  <FeatureCardHeading className="font-display text-[18px] sm:text-[19px] font-bold text-white group-hover:text-ember transition-colors">
-                    {title}
-                  </FeatureCardHeading>
-                  <p className="mt-2.5 text-[14px] leading-relaxed text-[#A0A6B4]">
-                    {body}
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-
-        </>}
-
-        {(isHome || targetSection === "screens") && <>
-        {/* Screens screenshot shelf */}
-        <section
-          id="screens"
-          ref={screensSectionRef}
-          aria-busy={!renderScreens}
-          className={`relative anchor-section py-[56px] sm:py-[72px] overflow-hidden [contain:paint] [content-visibility:auto] [contain-intrinsic-size:auto_1200px] ${renderScreens ? "" : "min-h-[1200px]"}`}
-        >
-          <div
-            className="aurora-field pointer-events-none absolute left-1/2 top-1/2 -z-10 h-64 w-[600px] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full overflow-hidden"
-            aria-hidden="true"
-          />
-          <div className="reveal mx-auto max-w-[1100px] px-4 sm:px-6">
-            <div className="mb-9 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 text-left">
-              <div className="min-w-0 basis-full flex-1 sm:basis-0">
-                <ScreensHeading className="mb-3 font-display text-[32px] sm:text-[38px] md:text-[46px] font-bold">Screens</ScreensHeading>
-                <p className="max-w-[52ch] text-base sm:text-lg text-muted-foreground">
-                  A closer look at Today, habits, progress, and the settings that make Daily Spark yours.
-                </p>
-                <p className="mt-2 text-sm text-faint">
-                  Illustrative previews. Feature availability varies by app release.
-                </p>
-              </div>
-              <p className="w-full text-xs font-medium text-muted-foreground sm:w-auto sm:text-sm">Scroll sideways. Tap to enlarge</p>
-            </div>
-            <p className="sr-only">
-              Screenshot gallery of the Daily Spark app, showing Today, the optional planner, habits, schedules,
-              progress, calendar, settings, backups, device transfer and Android widgets.
-            </p>
-          </div>
-
-          {renderScreens && (
-            <Suspense fallback={null}>
-              <ScreensGallery
-                screensLoadedOnDemand={screensLoadedOnDemand}
-                standalone={targetSection === "screens"}
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 left-1/2 -z-0 h-[520px] w-[820px] -translate-x-1/2 rounded-full opacity-50 blur-3xl"
+                style={{
+                  background:
+                    "radial-gradient(circle, rgba(249,115,22,0.16) 0%, rgba(22,163,74,0.06) 45%, transparent 72%)",
+                }}
               />
-            </Suspense>
-          )}
-        </section>
 
-        </>}
+              <div className="relative z-10 grid items-center gap-12 lg:grid-cols-12">
+                {/* Left Copy */}
+                <div className="lg:col-span-6">
+                  <motion.a
+                    href={`${SITE.releases}/tag/${SITE.apk.version}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.45, ease: EASE_OUT }}
+                    className="group mb-6 inline-flex items-center gap-2.5 rounded-full border border-border bg-surface px-4 py-1.5 text-xs font-semibold text-ink-secondary shadow-[var(--shadow-card)] transition-all hover:border-border-hi hover:text-ink"
+                  >
+                    <span className="relative flex size-2.5 items-center justify-center" aria-hidden="true">
+                      <span className="animate-pulse-ring absolute inline-flex size-full rounded-full bg-green-bright" />
+                      <span className="relative inline-flex size-2 rounded-full bg-green-bright" />
+                    </span>
+                    <span>Fresh release</span>
+                    <strong className="text-ink">{SITE.apk.version}</strong>
+                    <span className="text-faint">·</span>
+                    <span className="text-ink-secondary group-hover:text-orange transition-colors">
+                      View notes
+                    </span>
+                    <ArrowUpRight className="size-3.5 text-faint transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+                  </motion.a>
 
-        {isHome && <>
-        {/* Data */}
-        <section className="reveal mx-auto max-w-[1100px] px-4 sm:px-6 py-[56px] sm:py-[72px] overflow-hidden [content-visibility:auto] [contain-intrinsic-size:auto_500px]">
-          <div className="glass-surface grid grid-cols-[minmax(0,1fr)] gap-6 rounded-[28px] p-4 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] md:gap-14 items-center">
-            <div className="min-w-0 text-left">
-              <h2 className="font-display text-[32px] sm:text-[38px] md:text-[46px] font-bold leading-tight">
-                Your data stays local by default
-              </h2>
-              <p className="mt-3 max-w-[54ch] text-base sm:text-[17px] text-muted-foreground">
-                Daily Spark has no account, ads, or analytics. Your habits are not sent to Daily Spark servers.
-              </p>
-              <p className="mt-3.5 max-w-[54ch] text-base sm:text-[17px] text-muted-foreground">
-                Export an encrypted vault when you choose, then save or transfer it yourself. Daily Spark does not run automatic background syncing.
-              </p>
-            </div>
-            <div className="flex min-w-0 flex-col gap-3.5 w-full">
-              <RowLink icon={<Lock className="size-4" />} title="No account" sub="Install and start immediately" />
-              <RowLink icon={<ShieldCheck className="size-4" />} title="Offline first" sub="Core habit tracking works offline" />
-              <RowLink icon={<ShieldCheck className="size-4" />} title="Privacy by design" sub="No ads or analytics" />
-            </div>
-          </div>
-        </section>
+                  <h1 className="font-display text-[44px] font-bold leading-[1.04] tracking-[-0.035em] text-ink sm:text-[62px]">
+                    <BlurText text="Show up. Tick it." delay={0.05} stagger={0.08} className="block" />
+                    <span className="relative inline-block">
+                      <ShinyText text="Keep going." speedSec={3.4} />
+                      <motion.svg
+                        viewBox="0 0 260 14"
+                        fill="none"
+                        className="absolute -bottom-1 left-0 w-full"
+                        aria-hidden="true"
+                      >
+                        <motion.path
+                          d="M4 10C65 3 195 3 256 10"
+                          stroke="var(--orange)"
+                          strokeWidth="4"
+                          strokeLinecap="round"
+                          initial={{ pathLength: 0, opacity: 0 }}
+                          animate={{ pathLength: 1, opacity: 0.55 }}
+                          transition={{ duration: 0.85, delay: 0.48, ease: EASE_OUT }}
+                        />
+                      </motion.svg>
+                    </span>
+                  </h1>
 
-        {/* What it doesn't do */}
-        <section className="reveal mx-auto grid max-w-[1100px] grid-cols-[minmax(0,1fr)] gap-6 px-4 sm:px-6 py-[56px] sm:py-[72px] md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] md:gap-14 overflow-hidden items-center [content-visibility:auto] [contain-intrinsic-size:auto_500px]">
-          <div className="min-w-0 text-left">
-            <h2 className="font-display text-[32px] sm:text-[38px] md:text-[46px] font-bold">What it doesn't do</h2>
-            <p className="mt-3 max-w-[54ch] text-base sm:text-[17px] text-muted-foreground">
-              Left out on purpose, to keep it simple and calm. Focus on consistency - not addiction or comparison.
-            </p>
-          </div>
-          <div className="min-w-0 w-full">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
-              {NOT_DOING.map((t) => (
-                <div
-                  key={t}
-                  className="glass-pill flex items-center gap-3 rounded-xl border border-white/10 bg-surface/65 px-4.5 py-3 text-sm sm:text-base md:text-[15.5px] font-bold text-foreground/90 transition-all hover:border-ember/30 hover:bg-surface-2"
-                >
-                  <span className="grid size-5 place-items-center rounded-full bg-ember/15 text-ember text-xs font-black shrink-0" aria-hidden="true">
-                    ✕
-                  </span>
-                  <span>{t}</span>
+                  <motion.p
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.55, delay: 0.14, ease: EASE_OUT }}
+                    className="mt-6 max-w-lg text-[16.5px] leading-relaxed text-ink-secondary sm:text-[18.5px]"
+                  >
+                    A calm, 100% offline-first habit &amp; streak tracker engineered for quiet daily consistency. Zero accounts, zero ads, zero telemetry.
+                  </motion.p>
+
+                  <motion.div
+                    initial={{ opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5, delay: 0.22, ease: EASE_OUT }}
+                    className="mt-8 flex flex-wrap items-center gap-3"
+                  >
+                    <Magnet strength={0.18}>
+                      <DownloadApkButton className="inline-flex h-[52px] items-center justify-center gap-2 rounded-full bg-ink px-7 text-[15px] font-semibold text-surface shadow-[var(--shadow-nav)] transition-all hover:-translate-y-0.5 hover:opacity-92 active:scale-[0.98]" />
+                    </Magnet>
+                    <Magnet strength={0.18}>
+                      <Link
+                        to="/app"
+                        className="inline-flex h-[52px] items-center justify-center gap-2 rounded-full border border-border bg-surface px-7 text-[15px] font-semibold text-ink shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:border-border-hi hover:bg-surface-soft active:scale-[0.98]"
+                      >
+                        Open Web App
+                        <ArrowUpRight className="size-4" aria-hidden="true" />
+                      </Link>
+                    </Magnet>
+                  </motion.div>
+
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.5, delay: 0.34 }}
+                    className="mt-7 flex flex-wrap items-center gap-5 text-xs font-semibold text-faint"
+                  >
+                    <a href={SITE.repo} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 transition-colors hover:text-ink">
+                      <Github className="size-4" aria-hidden="true" /> GitHub
+                    </a>
+                    <a href={SITE.gitlab.repo} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 transition-colors hover:text-ink">
+                      <GitBranch className="size-4" aria-hidden="true" /> GitLab
+                    </a>
+                    <a href={SITE.fdroid.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 transition-colors hover:text-ink">
+                      <Package className="size-4" aria-hidden="true" /> F-Droid
+                    </a>
+                    <Link to="/download" className="inline-flex items-center gap-1.5 transition-colors hover:text-ink">
+                      <Download className="size-4" aria-hidden="true" /> All platforms
+                    </Link>
+                  </motion.div>
                 </div>
+
+                {/* Right Interactive Animated Bento Showcase */}
+                <div className="relative lg:col-span-6">
+                  {/* Floating ambient chips */}
+                  <div className="animate-float-slow pointer-events-none absolute -right-2 -top-5 z-20 hidden items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-2 text-xs font-bold text-ink shadow-[var(--shadow-nav)] sm:inline-flex">
+                    <Flame className="size-4 text-orange" aria-hidden="true" />
+                    <span><CountUp to={18} /> day streak</span>
+                  </div>
+                  <div className="animate-float-delayed pointer-events-none absolute -bottom-4 -left-4 z-20 hidden items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-2 text-xs font-bold text-ink shadow-[var(--shadow-nav)] sm:inline-flex">
+                    <ShieldCheck className="size-4 text-green" aria-hidden="true" />
+                    <span>0 trackers · Offline</span>
+                  </div>
+
+                  <Tilt3DCard maxTilt={5} perspective={1200} className="rounded-[28px]">
+                    <motion.div
+                      initial={{ opacity: 0, y: 24, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      transition={{ duration: 0.6, delay: 0.14, ease: EASE_OUT }}
+                      className="grid gap-4"
+                    >
+                    {/* Card 1: Interactive DotMatrixChart with range toggle */}
+                    <div className="rounded-[22px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+                      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-faint">
+                            Consistency Matrix
+                          </p>
+                          <motion.p
+                            key={activePreset.value}
+                            initial={{ opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.25 }}
+                            className="mt-0.5 text-3xl font-bold tracking-tight text-ink"
+                          >
+                            {activePreset.value}{" "}
+                            <span className="text-sm font-medium text-faint">completed</span>
+                          </motion.p>
+                        </div>
+
+                        <div className="inline-flex rounded-full border border-border bg-surface-soft p-1">
+                          {(Object.keys(HERO_PRESETS) as Array<keyof typeof HERO_PRESETS>).map((key) => (
+                            <button
+                              key={key}
+                              type="button"
+                              onClick={() => setHeroRange(key)}
+                              className={`relative rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                                heroRange === key ? "text-surface" : "text-ink-secondary hover:text-ink"
+                              }`}
+                            >
+                              {heroRange === key && (
+                                <motion.span
+                                  layoutId="hero-range-pill"
+                                  transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                                  className="absolute inset-0 rounded-full bg-ink"
+                                />
+                              )}
+                              <span className="relative z-10">{HERO_PRESETS[key].label}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <DotMatrixChart
+                        key={heroRange}
+                        bars={[...activePreset.bars]}
+                        badgeLabel={activePreset.badge}
+                        height={96}
+                        ariaLabel="Interactive consistency dot matrix"
+                      />
+                    </div>
+
+                    {/* Row of 2 compact cards */}
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {/* Interactive Habit Check-in Mini Card */}
+                      <div className="rounded-[22px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+                        <div className="mb-3 flex items-center justify-between">
+                          <p className="text-xs font-bold uppercase tracking-[0.1em] text-faint">
+                            Try Today
+                          </p>
+                          <span className="rounded-full bg-orange-soft px-2 py-0.5 text-[11px] font-bold text-orange">
+                            {demoPct}%
+                          </span>
+                        </div>
+                        <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-surface-muted">
+                          <motion.div
+                            className="h-full rounded-full bg-orange"
+                            animate={{ width: `${demoPct}%` }}
+                            transition={{ type: "spring", stiffness: 260, damping: 28 }}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          {demoHabits.map((h) => (
+                            <motion.button
+                              key={h.id}
+                              type="button"
+                              whileTap={{ scale: 0.97 }}
+                              onClick={() => toggleDemoHabit(h.id)}
+                              className="flex w-full items-center gap-2.5 rounded-[14px] bg-surface-soft px-2.5 py-2 text-left transition-colors hover:bg-surface-muted cursor-pointer"
+                            >
+                              <span
+                                className={`h-7 w-[3px] shrink-0 rounded-full transition-colors ${
+                                  h.done ? "bg-green-bright" : "bg-ink"
+                                }`}
+                              />
+                              <div className="min-w-0 flex-1">
+                                <p className={`truncate text-xs font-semibold ${h.done ? "text-faint line-through" : "text-ink"}`}>
+                                  {h.title}
+                                </p>
+                                <p className="truncate text-[10.5px] text-faint">{h.meta}</p>
+                              </div>
+                              <span
+                                className={`flex size-6 shrink-0 items-center justify-center rounded-full border transition-all ${
+                                  h.done
+                                    ? "border-green bg-green text-white"
+                                    : "border-border-hi bg-surface text-transparent"
+                                }`}
+                              >
+                                <Check className="size-3.5" strokeWidth={2.8} />
+                              </span>
+                            </motion.button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Animated MiniTrendChart Card */}
+                      <div className="flex flex-col justify-between rounded-[22px] border border-border bg-surface p-4 shadow-[var(--shadow-card)]">
+                        <div className="mb-2 flex items-center justify-between">
+                          <p className="text-xs font-bold uppercase tracking-[0.1em] text-faint">
+                            Momentum
+                          </p>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-green-soft px-2 py-0.5 text-[10.5px] font-bold text-green">
+                            <Sparkles className="size-3" aria-hidden="true" />
+                            Trending up
+                          </span>
+                        </div>
+                        <MiniTrendChart
+                          key={`trend-${heroRange}`}
+                          values={[...activePreset.trend]}
+                          labels={[...activePreset.trendLabels]}
+                          height={120}
+                          ariaLabel="Interactive habit momentum trend"
+                        />
+                      </div>
+                    </div>
+                    </motion.div>
+                  </Tilt3DCard>
+                </div>
+              </div>
+            </section>
+
+            {/* CONTINUOUS MARQUEE STRIP */}
+            <div className="border-y border-border bg-surface py-3.5 overflow-hidden">
+              <div className="animate-marquee flex items-center gap-8">
+                {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
+                  <span
+                    key={`${item}-${idx}`}
+                    className="inline-flex shrink-0 items-center gap-3 text-xs font-bold uppercase tracking-[0.12em] text-ink-secondary"
+                  >
+                    <span className="size-1.5 rounded-full bg-orange" aria-hidden="true" />
+                    {item}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* INTERACTIVE 3D ISOMETRIC MATRIX */}
+            <section className="mx-auto max-w-[1160px] px-4 pt-16 sm:px-6 sm:pt-20">
+              <motion.div
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.55, ease: EASE_OUT }}
+              >
+                <Habit3DMatrix />
+              </motion.div>
+            </section>
+          </>
+        )}
+
+        {/* ASYMMETRIC BENTO FEATURES SECTION */}
+        {(isHome || targetSection === "features") && (
+          <section id="features" className="mx-auto max-w-[1160px] px-4 py-16 sm:px-6 sm:py-22">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.5, ease: EASE_OUT }}
+              className="max-w-2xl"
+            >
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-orange">
+                Built for calm consistency
+              </p>
+              <FeaturesHeading className="mt-2 font-display text-[34px] font-bold leading-[1.1] tracking-[-0.03em] text-ink sm:text-[46px]">
+                <BlurText text="Everything you need." inView stagger={0.055} />
+                <br />
+                <BlurText text="Nothing that nags." inView delay={0.18} stagger={0.055} className="text-ink-secondary" />
+              </FeaturesHeading>
+            </motion.div>
+
+            <div className="mt-10 grid gap-4 md:grid-cols-12">
+              {/* Large Bento Card 1 */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.45, ease: EASE_OUT }}
+                whileHover={{ y: -4 }}
+                className="md:col-span-7"
+              >
+                <SpotlightCard
+                  spotlightColor="rgba(249, 115, 22, 0.13)"
+                  className="group flex h-full flex-col justify-between rounded-[26px] border border-border bg-surface p-6 shadow-[var(--shadow-card)] transition-colors hover:border-border-hi"
+                >
+                  <div>
+                    <span className="inline-flex size-12 items-center justify-center rounded-[16px] bg-orange-soft text-orange transition-transform group-hover:scale-105">
+                      <CheckCircle2 className="size-6" aria-hidden="true" />
+                    </span>
+                    <h3 className="mt-5 font-display text-[22px] font-bold text-ink">
+                      Fast, flexible daily check-ins
+                    </h3>
+                    <p className="mt-2 max-w-md text-sm leading-relaxed text-ink-secondary">
+                      Track simple yes/no habits, measurable goals like water or pages, and habits you want to avoid - all from one calm surface.
+                    </p>
+                  </div>
+                  <div className="mt-6 grid grid-cols-3 gap-2.5">
+                    {[
+                      { label: "Check-in", val: "1 tap", tone: "bg-green-soft text-green" },
+                      { label: "Measurable", val: "Goals", tone: "bg-orange-soft text-orange" },
+                      { label: "Avoid", val: "Clean days", tone: "bg-blue-soft text-blue" },
+                    ].map((chip) => (
+                      <div key={chip.label} className="rounded-[16px] bg-surface-soft p-3 text-center">
+                        <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${chip.tone}`}>
+                          {chip.val}
+                        </span>
+                        <p className="mt-1.5 text-xs font-semibold text-ink">{chip.label}</p>
+                      </div>
+                    ))}
+                  </div>
+                </SpotlightCard>
+              </motion.div>
+
+              {/* Medium Bento Card 2 */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.45, delay: 0.08, ease: EASE_OUT }}
+                whileHover={{ y: -4 }}
+                className="md:col-span-5"
+              >
+                <SpotlightCard
+                  spotlightColor="rgba(22, 163, 74, 0.13)"
+                  className="group flex h-full flex-col justify-between rounded-[26px] border border-border bg-surface p-6 shadow-[var(--shadow-card)] transition-colors hover:border-border-hi"
+                >
+                  <div>
+                    <span className="inline-flex size-12 items-center justify-center rounded-[16px] bg-green-soft text-green transition-transform group-hover:scale-105">
+                      <ShieldCheck className="size-6" aria-hidden="true" />
+                    </span>
+                    <h3 className="mt-5 font-display text-[22px] font-bold text-ink">
+                      100% airgapped &amp; local
+                    </h3>
+                    <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+                      Zero accounts, zero cloud servers, zero telemetry. Export or restore encrypted JSON backups anytime.
+                    </p>
+                  </div>
+                  <div className="mt-6 flex items-center gap-3 rounded-[16px] bg-surface-soft p-3.5">
+                    <HardDrive className="size-5 shrink-0 text-green" aria-hidden="true" />
+                    <p className="text-xs font-semibold text-ink">
+                      Stored strictly on your own device.
+                    </p>
+                  </div>
+                </SpotlightCard>
+              </motion.div>
+
+              {/* Compact Bento Cards Row */}
+              {[
+                {
+                  icon: FolderOpen,
+                  tint: "bg-blue-soft text-blue",
+                  title: "Routines & collections",
+                  body: "Group habits into morning, study, health, or evening flows.",
+                  delay: 0.05,
+                },
+                {
+                  icon: Calendar,
+                  tint: "bg-orange-soft text-orange",
+                  title: "Real-world schedules",
+                  body: "Daily, specific days, weekly targets, pause, snooze, and vacation mode.",
+                  delay: 0.1,
+                },
+                {
+                  icon: Clock,
+                  tint: "bg-green-soft text-green",
+                  title: "Focus timer built in",
+                  body: "Launch a calm timed session right from any habit and log the time automatically.",
+                  delay: 0.15,
+                },
+              ].map(({ icon: Icon, tint, title, body, delay }) => (
+                <motion.article
+                  key={title}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.45, delay, ease: EASE_OUT }}
+                  whileHover={{ y: -4 }}
+                  className="group rounded-[26px] border border-border bg-surface p-6 shadow-[var(--shadow-card)] transition-colors hover:border-border-hi md:col-span-4"
+                >
+                  <span className={`inline-flex size-11 items-center justify-center rounded-[14px] transition-transform group-hover:scale-105 ${tint}`}>
+                    <Icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <h3 className="mt-4 font-display text-[18px] font-bold text-ink">{title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-secondary">{body}</p>
+                </motion.article>
               ))}
             </div>
-          </div>
-        </section>
 
-        {/* Why */}
-        <section className="reveal mx-auto max-w-[1100px] px-4 sm:px-6 py-[56px] sm:py-[72px] overflow-hidden [content-visibility:auto] [contain-intrinsic-size:auto_500px]">
-          <div className="glass-surface grid grid-cols-[minmax(0,1fr)] gap-6 rounded-[28px] p-4 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] md:gap-14 items-center">
-            <div className="min-w-0 text-left">
-              <h2 className="font-display text-[32px] sm:text-[38px] md:text-[46px] font-bold">Why it exists</h2>
-              <p className="mt-3 max-w-[54ch] text-[15px] sm:text-base text-muted-foreground">
-                Most habit apps want your attention: badges, pressure, guilt when you miss a day. Daily Spark is built
-                to be quiet, stable and honest - not addictive.
-              </p>
-              <p className="mt-3.5 max-w-[54ch] text-[15px] sm:text-base text-muted-foreground">
-                It's open source under MIT. If something is missing, open an issue or contribute on GitLab or GitHub.
-              </p>
-            </div>
-            <div className="flex min-w-0 flex-col gap-3.5 w-full">
-              <RowLink icon={<PixelGitlab className="text-[#FC6D26]" />} title="GitLab Project" sub="gitlab.com/sahaya-savari/daily-spark" href={SITE.gitlab.repo} />
-              <RowLink icon={<PixelGithub />} title="GitHub Repository" sub="github.com/sahaya-savari/daily-spark" href={SITE.repo} />
-              <RowLink icon={<Bug className="size-4" />} title="Report an issue" sub="GitLab &amp; GitHub Issues" href={SITE.issues} />
-            </div>
-          </div>
-        </section>
+            {/* Refuses to add band */}
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.5, ease: EASE_OUT }}
+              className="mt-8 rounded-[26px] border border-border bg-surface p-6 shadow-[var(--shadow-card)] sm:p-7"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-faint">
+                  What Daily Spark refuses to add
+                </p>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-soft px-3 py-1 text-xs font-bold text-orange">
+                  <Zap className="size-3.5" aria-hidden="true" /> Anti-addictive by design
+                </span>
+              </div>
+              <div className="mt-4 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                {PRINCIPLES.map((item) => (
+                  <div
+                    key={item}
+                    className="flex items-center gap-2.5 rounded-[14px] bg-surface-soft px-3.5 py-2.5 text-sm font-medium text-ink"
+                  >
+                    <span className="size-2 shrink-0 rounded-full bg-orange" aria-hidden="true" />
+                    <span>{item}</span>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          </section>
+        )}
 
-        <section
-          aria-labelledby="faq-title"
-          className="reveal mx-auto max-w-[1100px] px-4 sm:px-6 py-[56px] sm:py-[72px] [content-visibility:auto] [contain-intrinsic-size:auto_500px]"
-        >
-          <h2 id="faq-title" className="font-display text-[32px] sm:text-[38px] md:text-[46px] font-bold">
-            Frequently asked questions
-          </h2>
-          <div className="mt-6 divide-y divide-white/10 rounded-2xl border border-white/10 bg-surface/60 px-5 sm:px-7">
-            {SITE_FAQS.map(({ question, answer }) => (
-              <details key={question} className="group py-4">
-                <summary className="min-h-11 cursor-pointer py-2 text-base font-semibold text-foreground marker:text-ember focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember">
-                  {question}
-                </summary>
-                <p className="max-w-[72ch] pb-2 leading-relaxed text-muted-foreground">{answer}</p>
-              </details>
-            ))}
-          </div>
-          <Link to="/faq" className="mt-5 inline-flex min-h-11 items-center rounded-lg text-sm font-semibold text-ember focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember">Visit the FAQ page →</Link>
-        </section>
-
-        {/* Get it */}
-        <section id="get" className="reveal anchor-section px-4 sm:px-6 pb-safe-section pt-[56px] sm:pt-[72px] overflow-hidden [content-visibility:auto] [contain-intrinsic-size:auto_600px]">
-          <div className="glass-panel glass-sheen relative mx-auto max-w-[1100px] overflow-hidden rounded-3xl p-6 sm:p-10 md:p-14 text-center w-full">
-            <div
-              className="aurora-field pointer-events-none absolute -top-24 left-1/2 -z-10 h-72 w-full max-w-96 -translate-x-1/2 rounded-full overflow-hidden"
-              aria-hidden="true"
-            />
-            <h2 className="mb-3 sm:mb-4 font-display text-[34px] sm:text-[42px] md:text-[50px] font-bold text-foreground">Get Daily Spark</h2>
-            <p className="mx-auto max-w-[52ch] text-base sm:text-lg text-muted-foreground">
-              One calm habit tracker for your phone, browser, Windows, Linux, or Mac.
-            </p>
-            <div className="mx-auto mb-7 mt-8 max-w-5xl text-left"><PlatformDownloadGrid compact /></div>
-
-            <div className="mx-auto grid max-w-sm gap-3 sm:grid-cols-2 [&>a]:min-h-11 [&>a]:justify-center">
-              <a
-                href={SITE.gitlab.releases}
-                target="_blank"
-                rel="noreferrer"
-                className="glass-pill inline-flex items-center gap-2 rounded-full border border-white/10 bg-surface/60 px-5 py-2.5 text-xs sm:text-sm font-semibold text-foreground/90 transition-all hover:scale-[1.02] hover:border-[#FC6D26]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
+        {/* INTERACTIVE PREVIEW */}
+        {(isHome || targetSection === "screens") && (
+          <section ref={screensSectionRef} id="screens" className="mx-auto max-w-[1160px] px-4 py-14 sm:px-6">
+            <motion.div
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.5, ease: EASE_OUT }}
+              className="mb-8 flex flex-wrap items-end justify-between gap-4"
+            >
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-orange">
+                  Interactive preview
+                </p>
+                <ScreensHeading className="mt-2 font-display text-[32px] font-bold tracking-[-0.03em] text-ink sm:text-[42px]">
+                  Explore every screen live.
+                </ScreensHeading>
+              </div>
+              <Link
+                to="/app"
+                className="inline-flex h-11 items-center gap-2 rounded-full border border-border bg-surface px-5 text-sm font-semibold text-ink shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:bg-surface-soft"
               >
-                <PixelGitlab className="size-4 text-[#FC6D26]" />
-                <span>GitLab Releases</span>
-              </a>
-              <a
-                href={SITE.releases}
-                target="_blank"
-                rel="noreferrer"
-                className="glass-pill inline-flex items-center gap-2 rounded-full border border-white/10 bg-surface/60 px-5 py-2.5 text-xs sm:text-sm font-semibold text-muted-foreground hover:text-foreground transition-all hover:scale-[1.02] hover:border-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
-              >
-                <PixelGithub className="size-4" />
-                <span>GitHub Releases</span>
-              </a>
+                <Smartphone className="size-4" aria-hidden="true" />
+                Launch full app
+              </Link>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.1 }}
+              transition={{ duration: 0.55, ease: EASE_OUT }}
+              className="flex justify-center rounded-[32px] border border-border bg-surface p-6 shadow-[var(--shadow-nav)] sm:p-10"
+            >
+              {renderScreens ? (
+                targetSection === "screens" ? (
+                  <Suspense fallback={<p className="py-12 text-sm text-faint">Loading preview...</p>}>
+                    <ScreensGallery screensLoadedOnDemand={false} />
+                  </Suspense>
+                ) : (
+                  <DemoPhone />
+                )
+              ) : (
+                <div className="py-20 text-sm text-faint">Loading interactive preview...</div>
+              )}
+            </motion.div>
+          </section>
+        )}
+
+        {/* DOWNLOAD SECTION */}
+        {(isHome || targetSection === "get") && (
+          <section id="get" className="mx-auto max-w-[1160px] px-4 py-14 sm:px-6">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.5, ease: EASE_OUT }}
+              className="rounded-[32px] border border-border bg-surface p-6 shadow-[var(--shadow-card)] sm:p-10"
+            >
+              <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                <div className="max-w-xl">
+                  <p className="text-xs font-bold uppercase tracking-[0.14em] text-orange">
+                    Download
+                  </p>
+                  <h2 className="mt-2 font-display text-[32px] font-bold tracking-[-0.03em] text-ink sm:text-[40px]">
+                    Every device. Zero lock-in.
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+                    Android, Windows, Linux, macOS, and offline-capable Web PWA. Signed releases with checksums.
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-green-soft px-3 py-1.5 text-xs font-bold text-green">
+                  <Lock className="size-3.5" aria-hidden="true" />
+                  {SITE.apk.version} verified
+                </span>
+              </div>
+              <PlatformDownloadGrid />
+            </motion.div>
+          </section>
+        )}
+
+        {/* FAQ ACCORDION */}
+        {isHome && (
+          <section id="faq" className="mx-auto max-w-[840px] px-4 py-14 sm:px-6">
+            <div className="text-center">
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-orange">FAQ</p>
+              <h2 className="mt-2 font-display text-[32px] font-bold tracking-[-0.03em] text-ink sm:text-[40px]">
+                Questions, answered.
+              </h2>
             </div>
-            <p className="mt-5 text-xs sm:text-sm text-faint">
-              Android APK · version{" "}
-              <code className="rounded-md border border-white/10 bg-surface-2/80 px-2 py-0.5 text-[12px] sm:text-[13px] text-muted-foreground">
-                {SITE.apk.version}
-              </code>{" "}
-              · {SITE.apk.size} · Offline-first, with optional encrypted exports.
-            </p>
-          </div>
-        </section>
-        </>}
+            <div className="mt-8 divide-y divide-divider rounded-[26px] border border-border bg-surface shadow-[var(--shadow-card)]">
+              {SITE_FAQS.map((faq, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div key={faq.question} className="px-6 py-1">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                      className="flex min-h-[60px] w-full items-center justify-between gap-4 py-3 text-left text-[15.5px] font-semibold text-ink cursor-pointer"
+                    >
+                      <span>{faq.question}</span>
+                      <ChevronDown
+                        className={`size-4 shrink-0 text-faint transition-transform duration-200 ${
+                          isOpen ? "rotate-180 text-orange" : ""
+                        }`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.25, ease: EASE_OUT }}
+                          className="overflow-hidden"
+                        >
+                          <p className="pb-5 text-sm leading-relaxed text-ink-secondary">
+                            {faq.answer}
+                          </p>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* HIGH-CONTRAST FINAL CONVERSION CTA */}
+        {isHome && (
+          <section className="mx-auto max-w-[1160px] px-4 pb-6 pt-8 sm:px-6">
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.55, ease: EASE_OUT }}
+              className="relative overflow-hidden rounded-[32px] bg-[#1A1A1A] px-6 py-14 text-center text-[#FFFFFF] shadow-[var(--shadow-nav)] sm:px-12 sm:py-18"
+            >
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full opacity-35 blur-3xl"
+                style={{ backgroundColor: "#F97316" }}
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-24 -left-20 size-72 rounded-full opacity-20 blur-3xl"
+                style={{ backgroundColor: "#22C55E" }}
+              />
+              <div className="relative z-10 mx-auto max-w-2xl">
+                <p className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold text-white/85">
+                  <Globe2 className="size-3.5 text-[#F97316]" aria-hidden="true" />
+                  Free forever · Open source
+                </p>
+                <h2 className="mt-5 font-display text-[34px] font-bold leading-[1.08] tracking-[-0.03em] text-white sm:text-[48px]">
+                  Build habits quietly.
+                  <br />
+                  Own every day.
+                </h2>
+                <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-white/70 sm:text-base">
+                  Start right in your browser or grab the offline app for Android, Windows, Linux, and macOS.
+                </p>
+                <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+                  <Magnet strength={0.2}>
+                    <Link
+                      to="/app"
+                      className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#FFFFFF] px-7 text-[15px] font-bold text-[#1A1A1A] transition-transform hover:-translate-y-0.5 active:scale-[0.98]"
+                    >
+                      Open Daily Spark
+                      <ArrowUpRight className="size-4" aria-hidden="true" />
+                    </Link>
+                  </Magnet>
+                  <Magnet strength={0.2}>
+                    <Link
+                      to="/download"
+                      className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-white/20 bg-white/10 px-7 text-[15px] font-semibold text-white transition-colors hover:bg-white/15"
+                    >
+                      <Download className="size-4" aria-hidden="true" />
+                      Download
+                    </Link>
+                  </Magnet>
+                </div>
+              </div>
+            </motion.div>
+          </section>
+        )}
       </main>
 
       <SiteFooter />
-    </div>
-  );
-}
-
-function RowLink({ icon, title, sub, href }: { icon: React.ReactNode; title: string; sub: string; href?: string }) {
-  const inner = (
-    <>
-      <span className="grid size-11 flex-none place-items-center rounded-xl border border-white/10 bg-surface/80 text-ember shadow-sm transition-all duration-200 group-hover:scale-105 group-hover:border-ember/40 group-hover:bg-surface [&_svg]:size-5">
-        {icon}
-      </span>
-      <span className="text-left flex-1 min-w-0">
-        <b className="block font-display text-[16px] sm:text-[17px] font-semibold uppercase leading-tight tracking-[0.04em] text-foreground truncate">{title}</b>
-        <small className="block text-[13.5px] sm:text-[14.5px] text-faint transition-colors group-hover:text-ember">{sub}</small>
-      </span>
-    </>
-  );
-  return href ? (
-    <a href={href} target="_blank" rel="noreferrer" className="glass-inset group flex w-full items-center gap-3 sm:gap-3.5 rounded-2xl px-3.5 py-3 sm:px-4 sm:py-3.5 transition-all hover:scale-[1.01] hover:border-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember">
-      {inner}
-    </a>
-  ) : (
-    <div className="glass-inset group flex w-full items-center gap-3 sm:gap-3.5 rounded-2xl px-3.5 py-3 sm:px-4 sm:py-3.5">{inner}</div>
+      <DeferredToaster />
+      </div>
+    </ClickSpark>
   );
 }

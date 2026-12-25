@@ -84,7 +84,7 @@ export function OfflinePage() {
         <div className="flex flex-col sm:flex-row gap-2.5">
           <a
             href="/"
-            className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-ember px-4 py-3 text-sm font-semibold text-white shadow-md shadow-ember/20 hover:brightness-110 active:scale-[0.98] transition-all cursor-pointer"
+            className="flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-surface shadow-[var(--shadow-card)] hover:opacity-90 active:scale-[0.98] transition-all cursor-pointer"
           >
             <ArrowLeft className="size-4" />
             <span>Open Habits</span>

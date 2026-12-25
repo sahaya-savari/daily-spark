@@ -6,8 +6,13 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   bundledWebRuntime: false,
   server: {
-    cleartext: true
-  }
+    cleartext: true,
+  },
+  plugins: {
+    SystemBars: {
+      style: 'LIGHT',
+    },
+  },
 };
 
 export default config;

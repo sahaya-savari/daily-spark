@@ -58,26 +58,26 @@ export function WebsiteSplash() {
       role="status"
       aria-live="polite"
       aria-label="Loading Daily Spark"
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background px-6 transition-opacity duration-500 ${
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-canvas px-6 transition-opacity duration-500 ${
         fading ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
     >
       <div className="flex flex-col items-center text-center">
-        <div className="relative mb-5 grid size-20 place-items-center rounded-3xl border border-ember/25 bg-ember/10 shadow-[0_0_48px_-12px_var(--ember-glow)]">
+        <div className="relative mb-5 grid size-20 place-items-center rounded-[24px] border border-border bg-surface shadow-[var(--shadow-nav)]">
           <SparkMark themed className="size-11" />
         </div>
-        <p className="font-display text-2xl font-black tracking-tight text-white">
+        <p className="font-display text-2xl font-bold tracking-tight text-ink">
           Daily Spark
         </p>
-        <p className="mt-1.5 font-mono text-xs text-[#8A92A3]">
+        <p className="mt-1.5 text-xs font-medium text-faint">
           Calm, offline-first habit tracker
         </p>
         <div
           aria-hidden="true"
-          className="mt-6 h-1.5 w-48 overflow-hidden rounded-full bg-white/10"
+          className="mt-6 h-1.5 w-48 overflow-hidden rounded-full bg-surface-muted"
         >
           <div
-            className="h-full rounded-full bg-ember transition-all ease-out"
+            className="h-full rounded-full bg-orange transition-all ease-out"
             style={{
               width: `${progress}%`,
               transitionDuration: `${SPLASH_DURATION_MS}ms`,
@@ -88,7 +88,7 @@ export function WebsiteSplash() {
           type="button"
           onClick={handleSkip}
           aria-label="Skip loading screen"
-          className="mt-5 rounded-full px-3 py-1 font-mono text-[11px] text-[#737B8C] transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
+          className="mt-5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-faint transition-colors hover:bg-surface-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
         >
           Skip
         </button>

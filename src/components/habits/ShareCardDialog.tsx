@@ -24,7 +24,7 @@ export const ShareCardDialog: React.FC<ShareCardDialogProps> = ({
   const { habits } = useHabitStore();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [dataUrl, setDataUrl] = useState<string | null>(null);
-  const [cardTheme, setCardTheme] = useState<"classic" | "minimal" | "expressive">(() => getStoredTheme());
+  const [cardTheme, setCardTheme] = useState<"light" | "dark" | "classic" | "minimal" | "expressive">(() => getStoredTheme());
 
   const archaeology = useMemo(() => generateArchaeologyReport(habits), [habits]);
 

@@ -67,7 +67,7 @@ function Privacy() {
           data-testid="privacy-card"
           role="region"
           aria-label="Privacy Information"
-          className="mt-8 rounded-3xl border border-white/10 bg-surface p-6 sm:p-8 space-y-3"
+          className="mt-8 rounded-[22px] border border-border bg-surface p-6 sm:p-8 space-y-3 shadow-[var(--shadow-card)]"
         >
           <h2 className="font-display text-2xl font-bold text-foreground">Local by default</h2>
           <p className="text-base font-semibold text-ember">

@@ -1050,7 +1050,7 @@ export function DailySparkApp({
             <button
               type="button"
               onClick={() => handleSelectTab(3)}
-              className="flex items-center justify-between gap-2.5 p-2 rounded-2xl bg-surface-2/60 border border-white/5 hover:bg-surface-2 hover:border-ember/20 transition-all cursor-pointer text-left w-full group"
+              className="flex items-center justify-between gap-2.5 p-2 rounded-2xl bg-surface-2/60 border border-border hover:bg-surface-2 hover:border-ember/20 transition-all cursor-pointer text-left w-full group"
               title="Settings & Profile"
             >
               <div className="flex items-center gap-2.5 min-w-0">
@@ -1415,7 +1415,7 @@ export function DailySparkApp({
                               className="flex items-center justify-between gap-3 rounded-2xl border border-border/40 bg-surface-2 p-3"
                             >
                               <div className="min-w-0">
-                                <p className="truncate font-mono text-[13.5px] font-semibold text-foreground">
+                                <p className="truncate font-sans text-[13.5px] font-semibold text-foreground">
                                   {starter.emoji} {starter.name}
                                 </p>
                                 <p className="text-[11px] font-medium text-faint">
@@ -1794,7 +1794,7 @@ export function DailySparkApp({
                           <HabitIcon habit={{ icon: h.icon, emoji: h.emoji, color: h.color }} />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <p className="break-words font-mono text-[14px] font-semibold text-foreground">{h.name}</p>
+                              <p className="break-words font-sans text-[14px] font-semibold text-foreground">{h.name}</p>
                               {h.isStarred && <PixelStar className="size-3.5 fill-gold text-gold shrink-0" />}
                               {isArchived(h) && (
                                 <span className="text-[10px] text-faint border px-1 rounded">Archived</span>
@@ -1872,7 +1872,7 @@ export function DailySparkApp({
                   "flex-1 rounded-full py-1.5 text-center text-xs font-normal transition-all",
                   !embedded && "min-h-11",
                   progressSubTab === "overview"
-                    ? "bg-surface-2 text-foreground border border-white/10"
+                    ? "bg-surface-2 text-foreground border border-border"
                     : "text-faint hover:text-muted-foreground"
                 )}
               >
@@ -2563,7 +2563,7 @@ function AddHabitForm({
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col text-sm">
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-0.5 pb-4 pt-1">
       {/* 3-Tier Progressive Tabs */}
-      <div className="flex rounded-xl bg-surface-2 p-1 border border-white/5">
+      <div className="flex rounded-xl bg-surface-2 p-1 border border-border">
         <button
           type="button"
           aria-pressed={tier === "simple"}
@@ -2831,7 +2831,7 @@ function AddHabitForm({
       {tier === "advanced" && <p className="rounded-xl bg-ember-soft p-3 text-sm text-ember">Optional steps and reflection notes. Change tracking, days and reminders in Schedule.</p>}
       {/* ADVANCED TIER ONLY: Quit/Avoid Cost Tracker, Subtasks, Day Mask, Friction Notes */}
       {tier === "advanced" && (
-        <div className="space-y-4 pt-1 border-t border-white/5">
+        <div className="space-y-4 pt-1 border-t border-border">
           {/* Avoid / Quit Cost Tracker */}
           {kind === "avoid" && (
             <div className="p-3 rounded-2xl bg-surface-2 border border-border/40">
@@ -2931,7 +2931,7 @@ function AddHabitForm({
       )}
 
       {/* Daily Reminder Time Picker */}
-      {tier === "standard" && <div className="rounded-2xl border border-white/5 bg-surface-2 p-3 space-y-2">
+      {tier === "standard" && <div className="rounded-2xl border border-border bg-surface-2 p-3 space-y-2">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <PixelClock className="size-4 text-ember" />
@@ -2946,7 +2946,7 @@ function AddHabitForm({
           />
         </div>
         {reminderEnabled && (
-          <div className="flex items-center justify-between pt-1 border-t border-white/5">
+          <div className="flex items-center justify-between pt-1 border-t border-border">
             <span className="text-xs text-muted-foreground">Reminder time:</span>
             <Input
               type="time"

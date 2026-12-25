@@ -9,6 +9,13 @@ Daily Spark is an offline-first, local-first habit and streak tracker built with
 - **Visual Engine**: Quiet Obsidian + Tactile Ember design language with dithercn (`lib/dither`) ordered dithering, Magic UI physics-based components (`motion/react`), and SVG micro-interactions.
 - **Distribution Channels**: Progressive Web App (PWA) with service worker caching and update toasts, standalone desktop packaging (`scripts/build-desktop.js` producing Windows `.exe`/`.zip` and Linux `.tar.gz`), and complete Tauri 2 configuration in `src-tauri/`.
 
+## Current Design System Update (2026-12-25)
+- **Visual System**: Replaced the legacy dark obsidian/glass/dither UI across both App and Web with the **Siftix / Tuya** design system (`#F3F2EE` warm stone light default + `#121210` clean dark option, `#FFFFFF` `22px` cards, `#1A1A1A` pill CTAs, `#F97316` orange & `#16A34A` green accents, offline `Plus Jakarta Sans` font).
+- **Data Visualizations**: Added `DotMatrixChart` and `MiniTrendChart` (`src/components/charts/`) with accurate day-number axis labels and clean zero-state handling.
+- **App Navigation & Android Polish**: Floating pill bottom nav (4 tabs) + separate `60x60` circular `+` FAB (`MobileBottomNav.tsx`), `overflow-x-hidden` on `DesktopNavigationRail.tsx`, `SystemBars.style: 'LIGHT'` in `capacitor.config.ts`, and `#F3F2EE` native splash/status/navigation bar theme in `styles.xml` and `MainActivity.java`. Verified live across all 4 tabs and Settings dialogs on physical Android device `CPH2569`.
+- **Web Experience & Security**: Added `src/components/reactbits/` (`BlurText`, `ShinyText`, `SpotlightCard`, `Magnet`, demand-driven `ClickSpark`, `CountUp`), pure CSS 3D `Tilt3DCard` and `Habit3DMatrix` (`src/components/landing/`), cleaned all stale dark/pixel classes from `WebsiteSplash`, `PlatformDownloadGrid`, `DemoPhone`, `download.tsx`, `ResourcePage`, `privacy.tsx`, `offline.tsx`, and `DownloadApkButton`, removed unused dither backdrops (`EmberHeroDither`, `HeatmapBackdrop`, `SiteDitherBackground`), and added `public/_headers`.
+- **Platforms Status**: Web/PWA (`dist/`), Android (`android/`), and Desktop frontend (`src-tauri/` for Windows/Linux/macOS) all verified. Note: there is no `ios/` project directory in this repository.
+
 ## Feature Inventory
 | # | Feature | Description | Milestone | Source |
 |---|---------|-------------|-----------|--------|

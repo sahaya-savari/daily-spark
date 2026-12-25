@@ -178,24 +178,24 @@ export function DesktopPreview() {
     <div
       role="img"
       aria-label="Illustrative desktop workspace with a sidebar, daily habit list, and weekly progress panel"
-      className="overflow-hidden rounded-2xl border border-white/10 bg-[#0D1016] shadow-2xl"
+      className="overflow-hidden rounded-[22px] border border-border bg-canvas shadow-[var(--shadow-nav)]"
     >
-      <div className="flex h-11 items-center gap-2 border-b border-white/10 bg-[#11141B] px-4 text-xs text-[#A0A6B4]">
+      <div className="flex h-11 items-center gap-2 border-b border-border bg-surface px-4 text-xs text-faint">
         <span className="size-2.5 rounded-full bg-[#EC6A5E]" />
         <span className="size-2.5 rounded-full bg-[#F4BF4F]" />
         <span className="size-2.5 rounded-full bg-[#61C554]" />
         <span className="ml-3 font-medium">Daily Spark · Desktop workspace</span>
       </div>
       <div className="grid min-h-[400px] grid-cols-[150px_minmax(0,1fr)_220px]">
-        <aside className="flex flex-col justify-between border-r border-white/10 bg-[#11141B] p-4">
+        <aside className="flex flex-col justify-between border-r border-border bg-surface p-4">
           <div>
             <div className="mb-6 flex items-center gap-2">
-              <span className="grid size-8 place-items-center rounded-lg bg-ember/15 text-ember">
+              <span className="grid size-8 place-items-center rounded-[10px] bg-orange-soft text-orange">
                 <Sparkles aria-hidden="true" className="size-4" />
               </span>
               <div>
-                <p className="text-sm font-bold text-white">Daily Spark</p>
-                <p className="text-[10px] text-[#8A92A3]">Calm &amp; Offline</p>
+                <p className="text-sm font-bold text-ink">Daily Spark</p>
+                <p className="text-[10px] text-faint">Calm &amp; Offline</p>
               </div>
             </div>
             <nav aria-label="Preview desktop navigation" className="space-y-1.5">
@@ -203,8 +203,8 @@ export function DesktopPreview() {
                 <div
                   key={label}
                   className={cn(
-                    "flex items-center gap-2 rounded-lg px-2.5 py-2 text-[11px] font-semibold",
-                    active ? "bg-ember text-white" : "text-[#A0A6B4]",
+                    "flex items-center gap-2 rounded-full px-3 py-2 text-[11px] font-semibold",
+                    active ? "bg-canvas text-ink font-bold" : "text-faint",
                   )}
                 >
                   <Icon aria-hidden="true" className="size-3.5 shrink-0" />
@@ -212,11 +212,11 @@ export function DesktopPreview() {
                 </div>
               ))}
             </nav>
-            <div className="mt-4 rounded-lg border border-ember/25 bg-ember/10 px-2.5 py-2 text-center text-[11px] font-bold text-ember">
+            <div className="mt-4 rounded-full bg-ink px-2.5 py-2 text-center text-[11px] font-bold text-surface">
               + New habit
             </div>
           </div>
-          <p className="border-t border-white/10 pt-3 text-[10px] text-[#8A92A3]">
+          <p className="border-t border-divider pt-3 text-[10px] text-faint">
             Sample data · not a real account
           </p>
         </aside>
@@ -224,22 +224,22 @@ export function DesktopPreview() {
         <div className="min-w-0 p-5">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#8A92A3]">Today</p>
-              <h3 className="mt-1 text-xl font-bold text-white">Today’s habits</h3>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-faint">Today</p>
+              <h3 className="mt-1 text-xl font-bold text-ink">Today’s habits</h3>
             </div>
-            <div className="rounded-full border border-ember/25 bg-ember/10 px-3 py-1.5 text-[11px] font-semibold text-ember">
+            <div className="rounded-full bg-orange-soft px-3 py-1.5 text-[11px] font-bold text-orange">
               2 of 4 completed
             </div>
           </div>
 
           <div className="mt-5 grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-white/10 bg-[#151922] p-3">
-              <p className="text-[10px] font-semibold text-[#8A92A3]">CURRENT STREAK</p>
-              <p className="mt-1 text-lg font-bold text-white">12 days</p>
+            <div className="rounded-[18px] border border-border bg-surface p-3 shadow-[var(--shadow-card)]">
+              <p className="text-[10px] font-semibold text-faint">CURRENT STREAK</p>
+              <p className="mt-1 text-lg font-bold text-ink">12 days</p>
             </div>
-            <div className="rounded-xl border border-white/10 bg-[#151922] p-3">
-              <p className="text-[10px] font-semibold text-[#8A92A3]">WEEKLY PROGRESS</p>
-              <p className="mt-1 text-lg font-bold text-white">78%</p>
+            <div className="rounded-[18px] border border-border bg-surface p-3 shadow-[var(--shadow-card)]">
+              <p className="text-[10px] font-semibold text-faint">WEEKLY PROGRESS</p>
+              <p className="mt-1 text-lg font-bold text-ink">78%</p>
             </div>
           </div>
 
@@ -247,42 +247,49 @@ export function DesktopPreview() {
             {sampleHabits.map(({ name, detail, done }) => (
               <div
                 key={name}
-                className="flex min-w-0 items-center gap-3 rounded-xl border border-white/10 bg-[#151922] px-3 py-2.5"
+                className="flex min-w-0 items-center gap-3 rounded-[16px] border border-border bg-surface px-3 py-2.5 shadow-[var(--shadow-card)]"
               >
                 <span
+                  aria-hidden="true"
                   className={cn(
-                    "grid size-7 shrink-0 place-items-center rounded-full border",
-                    done ? "border-ember bg-ember text-[#111318]" : "border-white/20 text-transparent",
+                    "h-7 w-[3px] shrink-0 rounded-full",
+                    done ? "bg-green-bright" : "bg-ink",
+                  )}
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-semibold text-ink">{name}</p>
+                  <p className="truncate text-[10px] text-faint">{detail}</p>
+                </div>
+                <span
+                  className={cn(
+                    "grid size-6 shrink-0 place-items-center rounded-full border",
+                    done ? "border-green bg-green text-white" : "border-border-hi text-transparent",
                   )}
                 >
-                  <Check aria-hidden="true" className="size-4" />
+                  <Check aria-hidden="true" className="size-3.5" />
                 </span>
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-semibold text-white">{name}</p>
-                  <p className="truncate text-[10px] text-[#8A92A3]">{detail}</p>
-                </div>
               </div>
             ))}
           </section>
         </div>
 
-        <aside className="border-l border-white/10 bg-[#11141B] p-4">
-          <h3 className="text-sm font-bold text-white">This week</h3>
-          <p className="mt-1 text-[10px] text-[#8A92A3]">Your steady progress</p>
+        <aside className="border-l border-border bg-surface p-4">
+          <h3 className="text-sm font-bold text-ink">This week</h3>
+          <p className="mt-1 text-[10px] text-faint">Your steady progress</p>
           <div className="mt-5 flex h-28 items-end justify-between gap-2">
             {[42, 64, 54, 80, 68, 92, 75].map((height, index) => (
               <div key={index} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
                 <span
-                  className={cn("w-full rounded-t-sm", index === 5 ? "bg-ember" : "bg-ember/45")}
+                  className={cn("w-full rounded-t-[4px]", index === 5 ? "bg-ink" : "bg-surface-muted")}
                   style={{ height: `${height}%` }}
                 />
-                <span className="text-[9px] text-[#8A92A3]">{["S", "M", "T", "W", "T", "F", "S"][index]}</span>
+                <span className="text-[9px] font-medium text-faint">{["S", "M", "T", "W", "T", "F", "S"][index]}</span>
               </div>
             ))}
           </div>
-          <div className="mt-5 rounded-xl border border-white/10 bg-[#151922] p-3">
-            <p className="text-[10px] font-semibold text-[#8A92A3]">BEST STREAK</p>
-            <p className="mt-1 text-base font-bold text-white">31 days</p>
+          <div className="mt-5 rounded-[18px] bg-surface-soft p-3">
+            <p className="text-[10px] font-semibold text-faint">BEST STREAK</p>
+            <p className="mt-1 text-base font-bold text-ink">31 days</p>
           </div>
         </aside>
       </div>

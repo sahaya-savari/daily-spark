@@ -40,10 +40,10 @@ export function HabitCollectionCard({
       )}
       style={{ "--collection-accent": accent } as CSSProperties}
     >
-      <div className="pointer-events-none absolute inset-x-5 top-0 h-8 translate-y-[-10px] rounded-[18px] border border-white/10 bg-[color-mix(in_srgb,var(--collection-accent)_38%,var(--surface))] opacity-70" />
-      <div className="pointer-events-none absolute inset-x-3 top-3 h-8 rounded-[20px] border border-white/10 bg-[color-mix(in_srgb,var(--collection-accent)_24%,var(--surface-2))]" />
+      <div className="pointer-events-none absolute inset-x-5 top-0 h-8 translate-y-[-10px] rounded-[18px] border border-border bg-[color-mix(in_srgb,var(--collection-accent)_38%,var(--surface))] opacity-70" />
+      <div className="pointer-events-none absolute inset-x-3 top-3 h-8 rounded-[20px] border border-border bg-[color-mix(in_srgb,var(--collection-accent)_24%,var(--surface-2))]" />
 
-      <div className="relative z-10 mt-6 flex flex-1 flex-col rounded-t-[24px] border-t border-white/10 bg-surface px-4 pb-4 pt-3">
+      <div className="relative z-10 mt-6 flex flex-1 flex-col rounded-t-[24px] border-t border-border bg-surface px-4 pb-4 pt-3">
         <div className="flex items-start justify-between gap-3">
           <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember rounded-xl">
             <div className="flex items-center gap-2">

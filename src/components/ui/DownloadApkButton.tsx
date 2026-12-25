@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from "react";
 import { SITE } from "@/lib/site";
-import { PixelDownload, PixelCheck } from "@/components/ui/pixel-icon";
+import { Download, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface DownloadApkButtonProps {
@@ -89,19 +89,19 @@ export function DownloadApkButton({
       ) : downloaded ? (
         <>
           <span className="pt-0.5">Download started!</span>
-          <PixelCheck className="size-4 sm:size-5 shrink-0 text-emerald-300" />
+          <Check className="size-4 sm:size-5 shrink-0 text-green-bright" />
         </>
       ) : children ? (
         children
       ) : variant === "header" ? (
         <>
           <span className="pt-0.5">Download APK</span>
-          <PixelDownload className="size-3.5 sm:size-4 shrink-0" />
+          <Download className="size-3.5 sm:size-4 shrink-0" />
         </>
       ) : (
         <>
           <span className="pt-0.5">Download Daily Spark APK</span>
-          <PixelDownload className="size-4 sm:size-5 shrink-0" />
+          <Download className="size-4 sm:size-5 shrink-0" />
         </>
       )}
     </a>

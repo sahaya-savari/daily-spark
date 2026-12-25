@@ -455,7 +455,7 @@ export function ModernSettingsView({
       {/* Left Column (Profile & Identity on Desktop) */}
       <div hidden={Boolean(category)} className={cn("space-y-4", !embedded && "lg:col-span-5 xl:col-span-4")}>
         {/* 1. Ultra-Minimalist Profile Header */}
-        <div className={cn("flex items-center gap-4 text-left pt-2 lg:flex-col lg:text-center", !embedded && "lg:rounded-3xl lg:border lg:border-white/10 lg:bg-surface/90 lg:p-6 lg:backdrop-blur-md")}>
+        <div className={cn("flex items-center gap-4 text-left pt-2 lg:flex-col lg:text-center", !embedded && "lg:rounded-3xl lg:border lg:border-border lg:bg-surface/90 lg:p-6 lg:backdrop-blur-md")}>
           <div
             className="relative group cursor-pointer"
             onClick={openProfileEditor}
@@ -469,7 +469,7 @@ export function ModernSettingsView({
             }}
             aria-label="Edit Profile & Avatar"
           >
-            <div className="size-14 shrink-0 lg:size-24 rounded-full border-2 border-white/10 bg-surface-2 p-1 shadow-xl overflow-hidden flex items-center justify-center transition-transform hover:scale-105 relative">
+            <div className="size-14 shrink-0 lg:size-24 rounded-full border-2 border-border bg-surface-2 p-1 shadow-xl overflow-hidden flex items-center justify-center transition-transform hover:scale-105 relative">
               {profile.customImage ? (
                 <div className="relative size-full">
                   <img
@@ -699,7 +699,7 @@ export function ModernSettingsView({
 
       {/* MODAL: Unified Profile & Avatar Customizer */}
       <Dialog open={isEditingProfile} onOpenChange={setIsEditingProfile}>
-        <DialogContent className={settingsDialogClass("max-w-md rounded-3xl border border-white/10 bg-surface p-6 max-h-[90vh] overflow-y-auto space-y-5")}>
+        <DialogContent className={settingsDialogClass("max-w-md rounded-3xl border border-border bg-surface p-6 max-h-[90vh] overflow-y-auto space-y-5")}>
           <DialogHeader>
             <DialogTitle className="font-display text-xl font-bold">Edit Profile &amp; Avatar</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -708,8 +708,8 @@ export function ModernSettingsView({
           </DialogHeader>
 
           {/* Live Centering Avatar Preview */}
-          <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-surface-2 border border-white/5 space-y-2">
-            <div className="p-1 rounded-full border border-white/10 shadow-lg relative size-24 overflow-hidden flex items-center justify-center">
+          <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-surface-2 border border-border space-y-2">
+            <div className="p-1 rounded-full border border-border shadow-lg relative size-24 overflow-hidden flex items-center justify-center">
               {draftProfile.customImage ? (
                 <img
                   src={draftProfile.customImage}
@@ -789,7 +789,7 @@ export function ModernSettingsView({
                         "p-0.5 rounded-full border-2 transition-all hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember cursor-pointer",
                         isSelected
                           ? "border-ember shadow-md scale-105 ring-2 ring-ember/30"
-                          : "border-white/10 opacity-80 hover:opacity-100"
+                          : "border-border opacity-80 hover:opacity-100"
                       )}
                       title={`Select ${seed} (${PRESET_AVATAR_COLORS[seed]})`}
                       aria-label={`Select ${seed} avatar`}
@@ -812,7 +812,7 @@ export function ModernSettingsView({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   className={cn(
-                    "size-9 rounded-full border-2 border-dashed border-white/20 hover:border-ember bg-white/[0.04] hover:bg-white/[0.08] flex items-center justify-center cursor-pointer transition-all hover:scale-110 text-muted-foreground hover:text-ember focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember",
+                    "size-9 rounded-full border-2 border-dashed border-border-hi hover:border-ember bg-surface-soft hover:bg-surface-muted flex items-center justify-center cursor-pointer transition-all hover:scale-110 text-muted-foreground hover:text-ember focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember",
                     draftProfile.customImage && "border-ember text-ember bg-ember/10"
                   )}
                   title="Upload photo image"
@@ -838,7 +838,7 @@ export function ModernSettingsView({
                       "flex flex-col items-center justify-center p-2 rounded-xl border text-xs capitalize transition-all cursor-pointer",
                       draftProfile.fill === fill
                         ? "bg-ember/15 border-ember text-ember font-bold shadow-sm"
-                        : "bg-surface-2 border-white/5 text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                        : "bg-surface-2 border-border text-muted-foreground hover:bg-surface-muted hover:text-foreground"
                     )}
                   >
                     <span className="text-[12px]">{fill}</span>
@@ -871,7 +871,7 @@ export function ModernSettingsView({
                         "flex items-center justify-center gap-1.5 py-2 px-1 rounded-xl border text-xs capitalize transition-all cursor-pointer",
                         draftProfile.status === status
                           ? "bg-ember/15 border-ember text-foreground font-bold shadow-sm"
-                          : "bg-surface-2 border-white/5 text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                          : "bg-surface-2 border-border text-muted-foreground hover:bg-surface-muted hover:text-foreground"
                       )}
                     >
                       <span className={cn("size-2 rounded-full", dotColor)} />
@@ -897,7 +897,7 @@ export function ModernSettingsView({
                       "py-2 px-3 rounded-xl border text-xs capitalize transition-all cursor-pointer",
                       draftProfile.shape === shape
                         ? "bg-ember/15 border-ember text-ember font-bold shadow-sm"
-                        : "bg-surface-2 border-white/5 text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                        : "bg-surface-2 border-border text-muted-foreground hover:bg-surface-muted hover:text-foreground"
                     )}
                   >
                     {shape === "circle" ? "Circle" : "Rounded Square"}
@@ -921,7 +921,7 @@ export function ModernSettingsView({
                       "py-2 px-2 rounded-xl border text-xs capitalize transition-all cursor-pointer",
                       draftProfile.bloom === bloom
                         ? "bg-ember/15 border-ember text-ember font-bold shadow-sm"
-                        : "bg-surface-2 border-white/5 text-muted-foreground hover:bg-white/5 hover:text-foreground"
+                        : "bg-surface-2 border-border text-muted-foreground hover:bg-surface-muted hover:text-foreground"
                     )}
                   >
                     {bloom}
@@ -931,7 +931,7 @@ export function ModernSettingsView({
             </div>
 
             {/* Actions */}
-            <div className="flex justify-end gap-2 pt-3 border-t border-white/5">
+            <div className="flex justify-end gap-2 pt-3 border-t border-border">
               <Button
                 type="button"
                 variant="ghost"
@@ -952,7 +952,7 @@ export function ModernSettingsView({
         open={activeSection === "appearance"}
         onOpenChange={(open) => !open && closeActiveSection()}
       >
-        <DialogContent className={settingsDialogClass("max-w-lg rounded-3xl border border-white/10 bg-surface p-6 max-h-[85vh] overflow-y-auto")}>
+        <DialogContent className={settingsDialogClass("max-w-lg rounded-3xl border border-border bg-surface p-6 max-h-[85vh] overflow-y-auto")}>
           <DialogHeader>
             <DialogTitle className="font-display text-xl font-bold">Appearance</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -973,7 +973,7 @@ export function ModernSettingsView({
         open={activeSection === "preferences"}
         onOpenChange={(open) => !open && closeActiveSection()}
       >
-        <DialogContent className={settingsDialogClass("max-w-lg max-h-[85vh] overflow-x-hidden overflow-y-auto rounded-3xl border border-white/10 bg-surface p-6 space-y-4")}>
+        <DialogContent className={settingsDialogClass("max-w-lg max-h-[85vh] overflow-x-hidden overflow-y-auto rounded-3xl border border-border bg-surface p-6 space-y-4")}>
           <DialogHeader>
             <DialogTitle className="font-display text-xl font-bold">Preferences</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -982,7 +982,7 @@ export function ModernSettingsView({
           </DialogHeader>
           <div className="space-y-3 pt-2">
             {/* 10+ Languages Selector */}
-            <div className="flex min-w-0 items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface-2 border border-white/5 max-sm:flex-col max-sm:items-stretch">
+            <div className="flex min-w-0 items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface-2 border border-border max-sm:flex-col max-sm:items-stretch">
               <div className="min-w-0">
                 <p className="font-semibold text-sm">Language</p>
                 <p className="text-xs text-muted-foreground">Supported across 10 languages</p>
@@ -1008,14 +1008,14 @@ export function ModernSettingsView({
             <button
               type="button"
               onClick={() => setActiveSection("requestLanguage")}
-              className="w-full flex items-center justify-between p-3 rounded-xl border border-dashed border-white/10 hover:border-ember/40 bg-white/[0.02] hover:bg-white/[0.04] text-xs text-muted-foreground hover:text-foreground transition-colors text-left"
+              className="w-full flex items-center justify-between p-3 rounded-xl border border-dashed border-border hover:border-ember/40 bg-surface-soft hover:bg-surface-soft text-xs text-muted-foreground hover:text-foreground transition-colors text-left"
             >
               <span>Missing your language? Request a translation</span>
               <ChevronRight className="size-3.5 text-faint shrink-0" />
             </button>
 
             {/* Solar Circadian Warmth */}
-            <div className="flex min-w-0 items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface-2 border border-white/5">
+            <div className="flex min-w-0 items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface-2 border border-border">
               <div>
                 <p className="font-semibold text-sm">Solar Circadian Warmth</p>
                 <p className="text-xs text-muted-foreground">Gentle sunset glow reduction at night</p>
@@ -1029,7 +1029,7 @@ export function ModernSettingsView({
             </div>
 
             {/* Daily Habit Reminders */}
-            <div className="flex min-w-0 items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface-2 border border-white/5">
+            <div className="flex min-w-0 items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface-2 border border-border">
               <div>
                 <p className="font-semibold text-sm">Daily Habit Reminders</p>
                 <p className="text-xs text-muted-foreground">
@@ -1044,7 +1044,7 @@ export function ModernSettingsView({
               />
             </div>
 
-            <div className="flex min-w-0 items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface-2 border border-white/5 max-sm:flex-col max-sm:items-stretch">
+            <div className="flex min-w-0 items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface-2 border border-border max-sm:flex-col max-sm:items-stretch">
               <div className="min-w-0">
                 <p className="font-semibold text-sm">Reminder Time</p>
                 <p className="text-xs text-muted-foreground">Used as the default for habit reminders</p>
@@ -1058,7 +1058,7 @@ export function ModernSettingsView({
               />
             </div>
 
-            <div className="flex min-w-0 items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface-2 border border-white/5 max-sm:flex-col max-sm:items-stretch">
+            <div className="flex min-w-0 items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface-2 border border-border max-sm:flex-col max-sm:items-stretch">
               <div className="min-w-0">
                 <p className="font-semibold text-sm">Pre-task Reminder</p>
                 <p className="text-xs text-muted-foreground">Notify before each scheduled habit time</p>
@@ -1147,7 +1147,7 @@ export function ModernSettingsView({
                 <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               </summary>
               <div className="space-y-3 pb-3.5">
-                <div className="flex min-w-0 items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface-2 border border-white/5 max-sm:flex-col max-sm:items-stretch">
+                <div className="flex min-w-0 items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface-2 border border-border max-sm:flex-col max-sm:items-stretch">
                   <div className="min-w-0">
                     <p className="font-semibold text-sm">Test notification</p>
                     <p className="text-xs text-muted-foreground">
@@ -1164,13 +1164,13 @@ export function ModernSettingsView({
                     size="sm"
                     onClick={handleSendTestNotification}
                     disabled={permission === "unavailable" || testNotificationStatus === "Sending..."}
-                    className="h-11 rounded-xl border-white/10 text-xs font-semibold hover:bg-white/5 max-sm:w-full"
+                    className="h-11 rounded-xl border-border text-xs font-semibold hover:bg-surface-muted max-sm:w-full"
                   >
                     {testNotificationStatus || "Send Test"}
                   </Button>
                 </div>
 
-                <section className="min-w-0 space-y-3 rounded-2xl border border-white/5 bg-surface-2 p-3.5" aria-label="Reminder diagnostics" aria-live="polite">
+                <section className="min-w-0 space-y-3 rounded-2xl border border-border bg-surface-2 p-3.5" aria-label="Reminder diagnostics" aria-live="polite">
                   <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
                       <p className="font-semibold text-sm">Scheduled reminders</p>
@@ -1224,7 +1224,7 @@ export function ModernSettingsView({
                   </p>
                 </section>
 
-                {preciseTiming && preciseTiming !== "unavailable" && <div className="space-y-3 rounded-2xl border border-white/5 bg-surface-2 p-3.5">
+                {preciseTiming && preciseTiming !== "unavailable" && <div className="space-y-3 rounded-2xl border border-border bg-surface-2 p-3.5">
                   <p className="text-sm font-semibold">Precise reminder timing</p>
                   <p className="text-xs leading-relaxed text-muted-foreground">{preciseTiming === "granted" ? "Precise timing is allowed. Quiet hours and Do Not Disturb still apply; Android's Doze delivery limit can still defer a 5-minute snooze." : "Android may delay reminders and snoozes. Allow alarms and reminders for more accurate timing, including while the screen is off. Doze may still defer alarms."}</p>
                   <Button type="button" variant="outline" className="min-h-11 h-auto whitespace-normal rounded-xl text-xs max-sm:w-full" onClick={async()=>{
@@ -1243,7 +1243,7 @@ export function ModernSettingsView({
             </details>
 
             {/* Day boundary */}
-            <div className="flex min-w-0 items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface-2 border border-white/5 max-sm:flex-col max-sm:items-stretch">
+            <div className="flex min-w-0 items-center justify-between gap-3 p-3.5 rounded-2xl bg-surface-2 border border-border max-sm:flex-col max-sm:items-stretch">
               <div className="min-w-0">
                 <p className="font-semibold text-sm">Day Rollover (Night Owl)</p>
                 <p className="text-xs text-muted-foreground">
@@ -1275,7 +1275,7 @@ export function ModernSettingsView({
         open={activeSection === "requestLanguage"}
         onOpenChange={(open) => !open && setActiveSection("preferences")}
       >
-        <DialogContent className={settingsDialogClass("max-w-md rounded-3xl border border-white/10 bg-surface p-6 space-y-4")}>
+        <DialogContent className={settingsDialogClass("max-w-md rounded-3xl border border-border bg-surface p-6 space-y-4")}>
           <DialogHeader>
             <DialogTitle className="font-display text-xl font-bold">Request a Language</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -1290,7 +1290,7 @@ export function ModernSettingsView({
               {SUPPORTED_LANGUAGES.map((l) => (
                 <span
                   key={l.code}
-                  className="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-xs font-medium text-foreground"
+                  className="px-2 py-0.5 rounded-md bg-surface-muted border border-border text-xs font-medium text-foreground"
                 >
                   {l.nativeName} ({l.code})
                 </span>
@@ -1325,7 +1325,7 @@ export function ModernSettingsView({
         open={activeSection === "data"}
         onOpenChange={(open) => !open && closeActiveSection()}
       >
-        <DialogContent className={settingsDialogClass("max-w-lg rounded-3xl border border-white/10 bg-surface p-6 space-y-4")}>
+        <DialogContent className={settingsDialogClass("max-w-lg rounded-3xl border border-border bg-surface p-6 space-y-4")}>
           <DialogHeader>
             <DialogTitle className="font-display text-xl font-bold">Data &amp; Backups</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -1338,7 +1338,7 @@ export function ModernSettingsView({
             <button
               type="button"
               onClick={onExportBackup}
-              className="flex w-full items-center gap-3 rounded-2xl p-3 bg-surface-2 border border-white/5 hover:bg-white/[0.04] text-left transition-colors cursor-pointer"
+              className="flex w-full items-center gap-3 rounded-2xl p-3 bg-surface-2 border border-border hover:bg-surface-soft text-left transition-colors cursor-pointer"
             >
               <span className="grid size-9 place-items-center rounded-xl bg-ember-soft text-ember">
                 <Download className="size-4" />
@@ -1357,7 +1357,7 @@ export function ModernSettingsView({
               type="button"
               onClick={onExportCsv}
               data-testid="export-csv-btn"
-              className="flex w-full items-center gap-3 rounded-2xl p-3 bg-surface-2 border border-white/5 hover:bg-white/[0.04] text-left transition-colors cursor-pointer"
+              className="flex w-full items-center gap-3 rounded-2xl p-3 bg-surface-2 border border-border hover:bg-surface-soft text-left transition-colors cursor-pointer"
             >
               <span className="grid size-9 place-items-center rounded-xl bg-ember-soft text-ember">
                 <Download className="size-4" />
@@ -1375,7 +1375,7 @@ export function ModernSettingsView({
             <button
               type="button"
               onClick={onExportTsv || onExportCsv}
-              className="flex w-full items-center gap-3 rounded-2xl p-3 bg-surface-2 border border-white/5 hover:bg-white/[0.04] text-left transition-colors cursor-pointer"
+              className="flex w-full items-center gap-3 rounded-2xl p-3 bg-surface-2 border border-border hover:bg-surface-soft text-left transition-colors cursor-pointer"
             >
               <span className="grid size-9 place-items-center rounded-xl bg-ember-soft text-ember">
                 <Download className="size-4" />
@@ -1393,7 +1393,7 @@ export function ModernSettingsView({
             <button
               type="button"
               onClick={onExportMarkdown}
-              className="flex w-full items-center gap-3 rounded-2xl p-3 bg-surface-2 border border-white/5 hover:bg-white/[0.04] text-left transition-colors cursor-pointer"
+              className="flex w-full items-center gap-3 rounded-2xl p-3 bg-surface-2 border border-border hover:bg-surface-soft text-left transition-colors cursor-pointer"
             >
               <span className="grid size-9 place-items-center rounded-xl bg-ember-soft text-ember">
                 <FileText className="size-4" />
@@ -1411,7 +1411,7 @@ export function ModernSettingsView({
             <button
               type="button"
               onClick={onExportVault || onOpenVaultSync}
-              className="flex w-full items-center gap-3 rounded-2xl p-3 bg-surface-2 border border-white/5 hover:bg-white/[0.04] text-left transition-colors cursor-pointer"
+              className="flex w-full items-center gap-3 rounded-2xl p-3 bg-surface-2 border border-border hover:bg-surface-soft text-left transition-colors cursor-pointer"
             >
               <span className="grid size-9 place-items-center rounded-xl bg-ember-soft text-ember">
                 <ShieldCheck className="size-4" />
@@ -1425,7 +1425,7 @@ export function ModernSettingsView({
               <ChevronRight className="size-4 text-faint" />
             </button>
 
-            <div className="flex items-center justify-between p-3.5 rounded-2xl bg-surface-2 border border-white/5">
+            <div className="flex items-center justify-between p-3.5 rounded-2xl bg-surface-2 border border-border">
               <div>
                 <p className="font-semibold text-sm">Automatic Local Snapshots</p>
                 <p className="text-xs text-muted-foreground">Keep up to seven daily recovery snapshots on this device</p>
@@ -1440,7 +1440,7 @@ export function ModernSettingsView({
             <FolderBackupSettings />
 
             {rollingBackups.length > 0 && (
-              <div className="space-y-2 rounded-2xl bg-surface-2 border border-white/5 p-3">
+              <div className="space-y-2 rounded-2xl bg-surface-2 border border-border p-3">
                 <p className="text-sm font-semibold">Restore History</p>
                 {rollingBackups.map((snapshot, index) => (
                   <button
@@ -1456,7 +1456,7 @@ export function ModernSettingsView({
                         }
                       }
                     }}
-                    className="flex w-full items-center justify-between rounded-xl border border-border/40 px-3 py-2 text-left hover:bg-white/[0.04]"
+                    className="flex w-full items-center justify-between rounded-xl border border-border/40 px-3 py-2 text-left hover:bg-surface-soft"
                   >
                     <span className="text-xs text-foreground">
                       {new Date(snapshot.timestamp).toLocaleString()} · {snapshot.habits.length} habits
@@ -1468,7 +1468,7 @@ export function ModernSettingsView({
             )}
 
             {/* Restore File Input accepting all 5 formats */}
-            <label className="flex w-full items-center gap-3 rounded-2xl p-3 bg-surface-2 border border-white/5 hover:bg-white/[0.04] text-left transition-colors cursor-pointer">
+            <label className="flex w-full items-center gap-3 rounded-2xl p-3 bg-surface-2 border border-border hover:bg-surface-soft text-left transition-colors cursor-pointer">
               <span className="grid size-9 place-items-center rounded-xl bg-ember-soft text-ember">
                 <Upload className="size-4" />
               </span>
@@ -1494,7 +1494,7 @@ export function ModernSettingsView({
                   setActiveSection(null);
                   onOpenAirGapped();
                 }}
-                className="flex w-full items-center gap-3 rounded-2xl p-3 bg-surface-2 border border-white/5 hover:bg-white/[0.04] text-left transition-colors cursor-pointer"
+                className="flex w-full items-center gap-3 rounded-2xl p-3 bg-surface-2 border border-border hover:bg-surface-soft text-left transition-colors cursor-pointer"
               >
                 <span className="grid size-9 place-items-center rounded-xl bg-ember-soft text-ember">
                   <QrCode className="size-4" />
@@ -1514,7 +1514,7 @@ export function ModernSettingsView({
                   setActiveSection(null);
                   onOpenVaultSync();
                 }}
-                className="flex w-full items-center gap-3 rounded-2xl p-3 bg-surface-2 border border-white/5 hover:bg-white/[0.04] text-left transition-colors cursor-pointer"
+                className="flex w-full items-center gap-3 rounded-2xl p-3 bg-surface-2 border border-border hover:bg-surface-soft text-left transition-colors cursor-pointer"
               >
                 <span className="grid size-9 place-items-center rounded-xl bg-ember-soft text-ember">
                   <Sparkles className="size-4" />
@@ -1533,7 +1533,7 @@ export function ModernSettingsView({
       </Dialog>
 
       <Dialog open={activeSection === "widgets"} onOpenChange={(open) => !open && closeActiveSection()}>
-        <DialogContent className={settingsDialogClass("max-w-lg rounded-3xl border border-white/10 bg-surface p-6 space-y-4")}>
+        <DialogContent className={settingsDialogClass("max-w-lg rounded-3xl border border-border bg-surface p-6 space-y-4")}>
           <DialogHeader><DialogTitle>Home-screen Widgets</DialogTitle><DialogDescription>Keep your habits close on your Android launcher.</DialogDescription></DialogHeader>
           <WidgetSettings />
         </DialogContent>
@@ -1544,7 +1544,7 @@ export function ModernSettingsView({
         open={activeSection === "about"}
         onOpenChange={(open) => !open && closeActiveSection()}
       >
-        <DialogContent className={settingsDialogClass("max-w-lg rounded-3xl border border-white/10 bg-surface p-6 space-y-4")}>
+        <DialogContent className={settingsDialogClass("max-w-lg rounded-3xl border border-border bg-surface p-6 space-y-4")}>
           <DialogHeader>
             <DialogTitle className="font-display text-xl font-bold pr-8">About Daily Spark</DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
@@ -1554,7 +1554,7 @@ export function ModernSettingsView({
 
 
           <div className="min-w-0 space-y-3 pt-2 text-sm text-muted-foreground">
-            <div className="p-4 rounded-2xl bg-surface-2 border border-white/5 space-y-2.5">
+            <div className="p-4 rounded-2xl bg-surface-2 border border-border space-y-2.5">
               <div className="flex flex-col gap-1 border-b border-border/40 pb-3 last:border-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4 [&>span:last-child]:sm:max-w-[60%] [&>span:last-child]:sm:text-right">
                 <span className="text-foreground font-semibold">Version</span>
                 <span className="font-mono text-xs text-ember font-bold">{getInstalledAppVersion()}</span>
@@ -1627,7 +1627,7 @@ export function ModernSettingsView({
                 type="button"
                 variant="outline"
                 onClick={() => setActiveSection("privacyPolicy")}
-                className="min-h-11 h-auto whitespace-normal py-3 rounded-xl border-white/10 bg-surface-2 text-xs font-semibold hover:bg-white/[0.08] text-foreground"
+                className="min-h-11 h-auto whitespace-normal py-3 rounded-xl border-border bg-surface-2 text-xs font-semibold hover:bg-surface-muted text-foreground"
               >
                 Privacy Policy
               </Button>
@@ -1635,7 +1635,7 @@ export function ModernSettingsView({
                 type="button"
                 variant="outline"
                 onClick={() => setActiveSection("termsConditions")}
-                className="min-h-11 h-auto whitespace-normal py-3 rounded-xl border-white/10 bg-surface-2 text-xs font-semibold hover:bg-white/[0.08] text-foreground"
+                className="min-h-11 h-auto whitespace-normal py-3 rounded-xl border-border bg-surface-2 text-xs font-semibold hover:bg-surface-muted text-foreground"
               >
                 Terms &amp; Conditions
               </Button>
@@ -1645,7 +1645,7 @@ export function ModernSettingsView({
               data-testid="privacy-card"
               role="region"
               aria-label="Privacy Information"
-              className="rounded-2xl border border-white/10 bg-surface-2/80 p-4 space-y-2"
+              className="rounded-2xl border border-border bg-surface-2/80 p-4 space-y-2"
             >
               <div className="flex items-center gap-2">
                 <ShieldCheck className="size-4 text-ember" />
@@ -1669,7 +1669,7 @@ export function ModernSettingsView({
         open={activeSection === "privacyPolicy"}
         onOpenChange={(open) => !open && setActiveSection("about")}
       >
-        <DialogContent className={settingsDialogClass("max-w-lg rounded-3xl border border-white/10 bg-surface p-6 max-h-[85vh] overflow-y-auto space-y-4")}>
+        <DialogContent className={settingsDialogClass("max-w-lg rounded-3xl border border-border bg-surface p-6 max-h-[85vh] overflow-y-auto space-y-4")}>
           <DialogHeader>
             <DialogTitle className="font-display text-xl font-bold flex items-center gap-2">
               <ShieldCheck className="size-5 text-ember" />
@@ -1680,7 +1680,7 @@ export function ModernSettingsView({
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            <div className="p-3 rounded-xl bg-surface-2 border border-white/5 text-foreground font-medium">
+            <div className="p-3 rounded-xl bg-surface-2 border border-border text-foreground font-medium">
               Zero Cloud, Zero Tracking, 100% Local Device Storage.
             </div>
             <p>
@@ -1714,7 +1714,7 @@ export function ModernSettingsView({
         open={activeSection === "termsConditions"}
         onOpenChange={(open) => !open && setActiveSection("about")}
       >
-        <DialogContent className={settingsDialogClass("max-w-lg rounded-3xl border border-white/10 bg-surface p-6 max-h-[85vh] overflow-y-auto space-y-4")}>
+        <DialogContent className={settingsDialogClass("max-w-lg rounded-3xl border border-border bg-surface p-6 max-h-[85vh] overflow-y-auto space-y-4")}>
           <DialogHeader>
             <DialogTitle className="font-display text-xl font-bold flex items-center gap-2">
               <Info className="size-5 text-ember" />

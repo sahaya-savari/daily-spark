@@ -163,28 +163,31 @@ export const NeoGlassHabitCard: React.FC<NeoGlassHabitCardProps> = ({
     <div
       data-testid="neo-glass-habit-card"
       className={cn(
-        "habit-card group relative overflow-hidden rounded-3xl border transition-all duration-300",
-        isDoneToday
-          ? "border-ember/40 bg-surface/95 shadow-md shadow-ember/10"
-          : "border-border/40 bg-surface hover:border-border/80"
+        "habit-card group relative overflow-hidden rounded-[18px] border border-border bg-surface shadow-[var(--shadow-card)] transition-all duration-200 hover:border-border-hi",
       )}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchCancel}
     >
-      {/* Top subtle highlight */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+      {/* Tuya-style 3px vertical left status bar */}
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute left-3 top-3.5 bottom-3.5 w-[3px] rounded-full transition-colors",
+          isDoneToday ? "bg-green-bright" : "bg-ink",
+        )}
+      />
 
       {/* Swipe action visual indicators */}
       {swipeOffset > 20 && (
-        <div className="pointer-events-none absolute inset-y-0 left-4 flex items-center gap-1.5 text-xs font-bold text-primary">
+        <div className="pointer-events-none absolute inset-y-0 left-6 flex items-center gap-1.5 text-xs font-bold text-green">
           <Check className="size-4" strokeWidth={2.5} />
           <span>Check in</span>
         </div>
       )}
       {swipeOffset < -20 && (
-        <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center gap-1.5 text-xs font-bold text-ember">
+        <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center gap-1.5 text-xs font-bold text-orange">
           <span>Edit</span>
           <Pencil className="size-4" strokeWidth={2.2} />
         </div>
@@ -195,15 +198,15 @@ export const NeoGlassHabitCard: React.FC<NeoGlassHabitCardProps> = ({
           transform: swipeOffset ? `translateX(${swipeOffset}px)` : undefined,
           transition: isSwiping ? "none" : "transform 200ms ease-out",
         }}
-        className="habit-card__content p-4"
+        className="habit-card__content py-3.5 pl-6 pr-4"
       >
         {/* Main Card Header */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <div
-              className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-border/40 bg-surface-2 transition-transform group-hover:scale-105"
+              className="flex size-[42px] shrink-0 items-center justify-center rounded-[14px] transition-transform group-hover:scale-105"
               style={{
-                borderColor: `${accentColor}40`,
+                backgroundColor: `${accentColor}1A`,
               }}
             >
               <HabitIcon habit={habit} className="size-5" />
@@ -211,7 +214,7 @@ export const NeoGlassHabitCard: React.FC<NeoGlassHabitCardProps> = ({
 
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <h3 className="truncate font-mono text-[14.5px] font-semibold text-foreground">
+                <h3 className="truncate font-sans text-[14px] font-semibold text-ink">
                   {habit.name}
                 </h3>
                 {habit.isStarred && (

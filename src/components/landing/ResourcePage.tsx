@@ -70,7 +70,7 @@ export function ResourcePage({ page }: { page: SitePageKey }) {
         className="mx-auto max-w-[1100px] px-4 py-12 outline-none sm:px-6 sm:py-20"
       >
         <header className="max-w-3xl border-b border-border pb-10">
-          <p className="mb-4 font-mono text-xs font-semibold uppercase tracking-widest text-ember">
+          <p className="mb-4 text-xs font-bold uppercase tracking-[0.14em] text-orange">
             {content.eyebrow}
           </p>
           <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">
@@ -82,7 +82,7 @@ export function ResourcePage({ page }: { page: SitePageKey }) {
         </header>
         <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_240px] lg:gap-20">
           <div className="min-w-0 space-y-9">
-            {(page === "backup-restore" || page === "getting-started") && <section className="rounded-2xl border border-border bg-surface p-5">
+            {(page === "backup-restore" || page === "getting-started") && <section className="rounded-[22px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
               <h2 className="text-xl font-semibold">Bring your existing streaks</h2>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Prepare a backup from streak names and completed-day counts, then review and import it in the app.</p>
               <Link to="/backup-creator" className="mt-3 inline-flex min-h-11 items-center font-semibold text-ember">Open Streak Backup Creator</Link>

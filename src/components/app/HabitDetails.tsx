@@ -391,7 +391,7 @@ export function HabitDetails({
           />
         </div>
         {reminderEnabled && (
-          <div className="flex items-center justify-between pt-1 border-t border-white/5">
+          <div className="flex items-center justify-between pt-1 border-t border-border">
             <span className="text-xs text-muted-foreground">Alert time:</span>
             <Input
               type="time"

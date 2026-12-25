@@ -1,20 +1,23 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { motion } from "motion/react";
 import {
-  PixelAndroid,
-  PixelCheckCircle,
-  PixelDownload,
-  PixelGithub,
-  PixelGitlab,
-  PixelFdroid,
-  PixelShieldCheck,
-} from "@/components/ui/pixel-icon";
+  Smartphone,
+  CheckCircle2,
+  Download as DownloadIcon,
+  Github,
+  GitBranch,
+  Package,
+  ShieldCheck,
+  ArrowUpRight,
+} from "lucide-react";
 import { SiteFooter, SiteHeader } from "@/components/landing/SiteChrome";
 import { DownloadApkButton } from "@/components/ui/DownloadApkButton";
 import { SITE, siteUrl } from "@/lib/site";
 import { PlatformDownloadGrid } from "@/components/landing/PlatformDownloadGrid";
 
 const title = "Download Daily Spark for Android, Web, Windows, Linux and macOS";
-const description = "Download the Android APK or standalone Windows, Linux and macOS apps. Daily Spark also works in your browser. Choose your platform and see the current app version.";
+const description =
+  "Download the Android APK or standalone Windows, Linux and macOS apps. Daily Spark also works in your browser. Choose your platform and see the current app version.";
 
 export const Route = createFileRoute("/download")({
   head: () => ({
@@ -37,7 +40,7 @@ export const Route = createFileRoute("/download")({
 const STEPS = [
   {
     title: "Download the APK",
-    body: `Tap the button above. You get ${SITE.apk.filename} - ${SITE.apk.size}, downloaded directly from this website.`,
+    body: `Tap the button above. You get ${SITE.apk.filename} (${SITE.apk.size}), downloaded directly from this website.`,
   },
   {
     title: "Open the file",
@@ -51,53 +54,83 @@ const STEPS = [
 
 function Download() {
   return (
-    <div className="min-h-screen bg-background w-full max-w-full">
+    <div className="min-h-screen w-full bg-canvas text-ink">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[90] focus:rounded-[10px] focus:bg-ember focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-primary-foreground"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-[90] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-surface"
       >
         Skip to content
       </a>
-      <SiteHeader sticky={false} />
-      <main id="main" tabIndex={-1} className="mx-auto max-w-6xl px-4 sm:px-6 py-12 sm:py-20 w-full outline-none">
-        <h1 className="font-display text-4xl sm:text-5xl md:text-6xl font-bold">Download</h1>
-        <p className="mt-3 sm:mt-4 text-base sm:text-lg text-muted-foreground">
-          Choose the version that fits your device. Every option keeps the same calm, local-first experience.
-        </p>
+      <SiteHeader />
 
-        <p className="mt-4 rounded-xl border border-white/10 bg-surface/60 px-4 py-3 text-sm leading-relaxed text-muted-foreground">
-          Android APK: {SITE.apk.version}. Standalone desktop apps for Windows, Linux and macOS: {SITE.desktop.version}. Each desktop app opens in its own window and keeps your habits on this computer.
-        </p>
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-[1160px] px-4 py-12 outline-none sm:px-6 sm:py-18">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-orange">
+            Download
+          </p>
+          <h1 className="mt-2 font-display text-4xl font-bold tracking-[-0.03em] text-ink sm:text-5xl md:text-6xl">
+            Every device. Zero lock-in.
+          </h1>
+          <p className="mt-3 max-w-2xl text-base text-ink-secondary sm:text-lg">
+            Choose the version that fits your device. Every option keeps the same calm, offline-first experience.
+          </p>
+
+          <p className="mt-5 rounded-[18px] border border-border bg-surface px-4 py-3 text-sm leading-relaxed text-ink-secondary shadow-[var(--shadow-card)]">
+            Android APK: <strong className="text-ink">{SITE.apk.version}</strong> · Desktop apps (Windows, Linux, macOS):{" "}
+            <strong className="text-ink">{SITE.desktop.version}</strong> · Data stays locally on your device.
+          </p>
+        </motion.div>
 
         <section aria-labelledby="platforms-title" className="mt-8 sm:mt-10">
           <h2 id="platforms-title" className="sr-only">Choose your platform</h2>
-          <PlatformDownloadGrid />
-        </section>
-        <section className="mt-8 rounded-2xl border border-border bg-surface p-5 sm:p-6">
-          <h2 className="text-lg font-semibold">Already have a streak to bring with you?</h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Create a backup from your streak names and completed days, then import it in the app.</p>
-          <a href={`${SITE.basePath}backup-creator/`} className="mt-3 inline-flex min-h-11 items-center font-semibold text-ember">Open Streak Backup Creator</a>
+          <div className="rounded-[28px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-7">
+            <PlatformDownloadGrid />
+          </div>
         </section>
 
-        {/* Primary install card */}
-        <section className="glass-panel glass-sheen mt-8 rounded-3xl p-6 sm:p-9 border border-white/10">
-          <div className="flex flex-wrap items-center gap-2 text-xs sm:text-[13px] font-bold uppercase tracking-wider text-ember">
-            <PixelAndroid aria-hidden="true" className="size-4" />
+        <section className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-[22px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
+          <div>
+            <h2 className="text-lg font-bold text-ink">Already have a streak to bring with you?</h2>
+            <p className="mt-1 text-sm text-ink-secondary">
+              Create a backup from your streak names and completed days, then import it in the app.
+            </p>
+          </div>
+          <Link
+            to="/backup-creator"
+            className="inline-flex h-11 items-center gap-1.5 rounded-full border border-border bg-surface-soft px-5 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted"
+          >
+            Open Streak Backup Creator
+            <ArrowUpRight className="size-4" aria-hidden="true" />
+          </Link>
+        </section>
+
+        {/* Primary Android install card */}
+        <motion.section
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          className="mt-8 rounded-[28px] border border-border bg-surface p-6 shadow-[var(--shadow-card)] sm:p-9"
+        >
+          <div className="inline-flex items-center gap-2 rounded-full bg-green-soft px-3 py-1 text-xs font-bold uppercase tracking-wider text-green">
+            <Smartphone aria-hidden="true" className="size-3.5" />
             <span>Official Android APK</span>
           </div>
 
-          <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold text-foreground">
+          <h2 className="mt-3 font-display text-2xl font-bold text-ink sm:text-3xl">
             Daily Spark for Android
           </h2>
-          <p className="mt-1 text-sm sm:text-base text-muted-foreground">
+          <p className="mt-1.5 text-sm text-ink-secondary sm:text-base">
             Direct same-origin APK download with no external redirect or Daily Spark account required.
           </p>
 
-          <div className="mt-6 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
-            <DownloadApkButton
-              className="inline-flex h-[54px] sm:h-[58px] items-center justify-center gap-3 rounded-full cta-solid px-8 text-base sm:text-[17px] font-bold transition-all hover:scale-[1.02] shadow-lg shadow-ember/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
-            >
-              <PixelDownload aria-hidden="true" className="size-5 sm:size-6" />
+          <div className="mt-6 flex flex-col flex-wrap items-stretch gap-3 sm:flex-row sm:items-center">
+            <DownloadApkButton className="inline-flex h-[52px] items-center justify-center gap-2.5 rounded-full bg-ink px-7 text-[15px] font-semibold text-surface shadow-[var(--shadow-nav)] transition-all hover:-translate-y-0.5 hover:opacity-92">
+              <DownloadIcon aria-hidden="true" className="size-4.5" />
               <span>Download APK ({SITE.apk.size})</span>
             </DownloadApkButton>
 
@@ -105,9 +138,9 @@ function Download() {
               href={SITE.gitlab.releases}
               target="_blank"
               rel="noreferrer"
-              className="glass-pill inline-flex h-[54px] sm:h-[58px] items-center justify-center gap-2.5 rounded-full border border-white/10 bg-surface/70 px-6 text-sm sm:text-[15px] font-semibold text-foreground transition-all hover:scale-[1.02] hover:border-[#FC6D26]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
+              className="inline-flex h-[52px] items-center justify-center gap-2 rounded-full border border-border bg-surface-soft px-5 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted"
             >
-              <PixelGitlab aria-hidden="true" className="size-5 text-[#FC6D26] shrink-0" />
+              <GitBranch aria-hidden="true" className="size-4 text-orange" />
               <span>GitLab Releases</span>
             </a>
 
@@ -115,131 +148,141 @@ function Download() {
               href={`${SITE.repo}/blob/main/.fdroid.yml`}
               target="_blank"
               rel="noreferrer"
-              className="glass-pill inline-flex h-[54px] sm:h-[58px] items-center justify-center gap-2.5 rounded-full border border-white/10 bg-surface/70 px-6 text-sm sm:text-[15px] font-semibold text-foreground transition-all hover:scale-[1.02] hover:border-[#1976D2]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
+              className="inline-flex h-[52px] items-center justify-center gap-2 rounded-full border border-border bg-surface-soft px-5 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted"
               title="Official F-Droid Open Source Catalog (Pending Review)"
             >
-              <PixelFdroid aria-hidden="true" className="size-5 text-[#1976D2] shrink-0" />
+              <Package aria-hidden="true" className="size-4 text-blue" />
               <span>F-Droid</span>
-              <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded-full bg-[#1976D2]/20 text-[#64B5F6] border border-[#1976D2]/30">Pending</span>
+              <span className="rounded-full bg-blue-soft px-2 py-0.5 text-[10px] font-bold uppercase text-blue">
+                Pending
+              </span>
             </a>
 
             <a
               href={SITE.releases}
               target="_blank"
               rel="noreferrer"
-              className="glass-pill inline-flex h-[54px] sm:h-[58px] items-center justify-center gap-2.5 rounded-full border border-white/10 bg-surface/70 px-6 text-sm sm:text-[15px] font-semibold text-muted-foreground hover:text-foreground transition-all hover:scale-[1.02] hover:border-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ember"
+              className="inline-flex h-[52px] items-center justify-center gap-2 rounded-full border border-border bg-surface-soft px-5 text-sm font-semibold text-ink-secondary transition-colors hover:bg-surface-muted hover:text-ink"
             >
-              <PixelGithub aria-hidden="true" className="size-5 shrink-0" />
+              <Github aria-hidden="true" className="size-4" />
               <span>GitHub Releases</span>
             </a>
           </div>
 
-          <dl className="mt-8 grid grid-cols-2 gap-4 border-t border-white/10 pt-6 text-sm sm:grid-cols-4">
+          <dl className="mt-8 grid grid-cols-2 gap-4 border-t border-divider pt-6 text-sm sm:grid-cols-4">
             <div>
-              <dt className="text-xs uppercase tracking-wider text-faint font-semibold">Version</dt>
-              <dd className="mt-1 text-foreground font-semibold font-mono text-sm">{SITE.apk.version}</dd>
+              <dt className="text-xs font-bold uppercase tracking-wider text-faint">Version</dt>
+              <dd className="mt-1 font-bold text-ink">{SITE.apk.version}</dd>
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wider text-faint font-semibold">File Size</dt>
-              <dd className="mt-1 text-foreground font-semibold">{SITE.apk.size}</dd>
+              <dt className="text-xs font-bold uppercase tracking-wider text-faint">File Size</dt>
+              <dd className="mt-1 font-bold text-ink">{SITE.apk.size}</dd>
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wider text-faint font-semibold">Architecture</dt>
-              <dd className="mt-1 text-foreground font-semibold">Universal (arm64, x86)</dd>
+              <dt className="text-xs font-bold uppercase tracking-wider text-faint">Architecture</dt>
+              <dd className="mt-1 font-bold text-ink">Universal (arm64, x86)</dd>
             </div>
             <div>
-              <dt className="text-xs uppercase tracking-wider text-faint font-semibold">Privacy</dt>
-              <dd className="mt-1 text-emerald-400 font-semibold">Offline-first</dd>
+              <dt className="text-xs font-bold uppercase tracking-wider text-faint">Privacy</dt>
+              <dd className="mt-1 font-bold text-green">Offline-first</dd>
             </div>
           </dl>
-        </section>
+        </motion.section>
 
         {/* Install steps */}
-        <section className="mt-12">
-          <h2 className="font-display text-xl sm:text-2xl font-semibold tracking-wide">How to install</h2>
-          <ol className="mt-5 space-y-0">
+        <section className="mt-10 rounded-[26px] border border-border bg-surface p-6 shadow-[var(--shadow-card)] sm:p-8">
+          <h2 className="font-display text-xl font-bold text-ink sm:text-2xl">How to install</h2>
+          <ol className="mt-5 divide-y divide-divider">
             {STEPS.map((step, index) => (
-              <li key={step.title} className="flex gap-4 border-t border-border py-5 first:border-t-0 first:pt-0">
-                <span className="grid size-8 flex-none place-items-center rounded-full border border-white/10 bg-surface-2/80 font-display text-sm text-ember">
+              <li key={step.title} className="flex gap-4 py-4 first:pt-0 last:pb-0">
+                <span className="grid size-8 flex-none place-items-center rounded-full bg-surface-soft text-sm font-bold text-ink border border-border">
                   {index + 1}
                 </span>
                 <div className="min-w-0">
-                  <h3 className="font-display text-base font-semibold tracking-wide">{step.title}</h3>
-                  <p className="mt-1.5 text-sm sm:text-[15px] leading-relaxed text-muted-foreground">{step.body}</p>
+                  <h3 className="text-base font-bold text-ink">{step.title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-secondary">{step.body}</p>
                 </div>
               </li>
             ))}
           </ol>
         </section>
 
-        {/* Alternative Android Installers: Obtainium & F-Droid */}
-        <section className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="glass-surface rounded-2xl p-5 sm:p-6">
-            <h3 className="font-display text-base sm:text-lg font-bold text-foreground">
-              Obtainium (Recommended)
-            </h3>
-            <p className="mt-2 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+        {/* Alternative Android Installers */}
+        <section className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="rounded-[22px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
+            <h3 className="font-display text-lg font-bold text-ink">Obtainium (Recommended)</h3>
+            <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
               Track and auto-update Daily Spark directly from GitHub Releases with zero third-party tracking.
             </p>
             <a
               href="https://github.com/ImranR98/Obtainium"
               target="_blank"
               rel="noreferrer"
-              className="mt-3.5 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-ember hover:underline"
+              className="mt-3.5 inline-flex items-center gap-1.5 text-sm font-semibold text-orange hover:underline"
             >
-              Get Obtainium setup guide →
+              Get Obtainium setup guide
+              <ArrowUpRight className="size-4" aria-hidden="true" />
             </a>
           </div>
 
-          <div className="glass-surface rounded-2xl p-5 sm:p-6">
-            <h3 id="fdroid" className="font-display text-base sm:text-lg font-bold text-foreground">
-              F-Droid Compatible
-            </h3>
-            <p className="mt-2 text-xs sm:text-sm text-muted-foreground leading-relaxed">
+          <div className="rounded-[22px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
+            <h3 id="fdroid" className="font-display text-lg font-bold text-ink">F-Droid Compatible</h3>
+            <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
               Built from 100% open source code. Clean reproducible build recipe (.fdroid.yml) ready for F-Droid repositories.
             </p>
             <a
               href="https://github.com/sahaya-savari/daily-spark/blob/main/.fdroid.yml"
               target="_blank"
               rel="noreferrer"
-              className="mt-3.5 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-ember hover:underline"
+              className="mt-3.5 inline-flex items-center gap-1.5 text-sm font-semibold text-orange hover:underline"
             >
-              View .fdroid.yml build recipe →
+              View .fdroid.yml build recipe
+              <ArrowUpRight className="size-4" aria-hidden="true" />
             </a>
           </div>
         </section>
 
-        <section className="glass-surface mt-8 rounded-2xl p-5 sm:p-6">
-          <h2 className="font-display text-lg font-semibold">Desktop installation notes</h2>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Windows 10/11 x64 ? Linux x86_64 ? macOS 11 or newer. On Linux, make the AppImage executable before opening it; some distributions also need FUSE compatibility libraries. On macOS, open the DMG and drag Daily Spark into Applications.</p>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">These desktop builds are unsigned, and macOS builds are not Apple-notarized. Windows may show SmartScreen and macOS may block an unrecognized developer. Review the release notes before installing.</p>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Moving from the web app or an older browser launcher? Export a Full Backup there, then import it in desktop Settings. Desktop data is stored separately. Background desktop reminders and Android widgets are not included.</p>
-          <div className="mt-4 flex flex-wrap gap-4 text-sm text-ember">
-            <a href={SITE.desktop.releaseUrl} className="inline-flex min-h-11 items-center hover:underline">GitHub release and checksums</a>
-            <a href={SITE.desktop.gitlabReleaseUrl} className="inline-flex min-h-11 items-center hover:underline">GitLab download mirror</a>
+        <section className="mt-6 rounded-[22px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
+          <h2 className="font-display text-lg font-bold text-ink">Desktop installation notes</h2>
+          <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
+            Windows 10/11 x64 · Linux x86_64 · macOS 11 or newer. On Linux, make the AppImage executable before opening it; some distributions also need FUSE compatibility libraries. On macOS, open the DMG and drag Daily Spark into Applications.
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
+            These desktop builds are unsigned, and macOS builds are not Apple-notarized. Windows may show SmartScreen and macOS may block an unrecognized developer. Review the release notes before installing.
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
+            Moving from the web app or an older browser launcher? Export a Full Backup there, then import it in desktop Settings. Desktop data is stored separately. Background desktop reminders and Android widgets are not included.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-5 text-sm font-semibold text-orange">
+            <a href={SITE.desktop.releaseUrl} className="inline-flex min-h-10 items-center hover:underline">
+              GitHub release and checksums
+            </a>
+            <a href={SITE.desktop.gitlabReleaseUrl} className="inline-flex min-h-10 items-center hover:underline">
+              GitLab download mirror
+            </a>
           </div>
         </section>
 
         {/* Privacy / provenance */}
-        <section className="glass-surface mt-8 rounded-2xl p-5 sm:p-6">
-          <h2 className="flex items-center gap-2 font-display text-lg sm:text-xl font-semibold tracking-wide">
-            <PixelShieldCheck aria-hidden="true" className="size-5 text-ember" />
+        <section className="mt-6 rounded-[22px] border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
+          <h2 className="flex items-center gap-2 font-display text-lg font-bold text-ink sm:text-xl">
+            <ShieldCheck aria-hidden="true" className="size-5 text-green" />
             What you are installing
           </h2>
-          <p className="mt-2 text-sm sm:text-[15px] leading-relaxed text-muted-foreground">
-            {SITE.apk.filename} is the same file published on GitHub Releases - no bundling, no extra permissions added by
-            this site. The app has no account system, no analytics, and no ads, so your habits stay on your phone.
+          <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+            {SITE.apk.filename} is the same file published on GitHub Releases - no bundling, no extra permissions added by this site. The app has no account system, no analytics, and no ads, so your habits stay on your phone.
           </p>
-          <ul className="mt-4 space-y-2 text-sm text-muted-foreground">
+          <ul className="mt-4 space-y-2 text-sm font-medium text-ink">
             {["No account or sign-up", "Works fully offline", "No ads, analytics, or tracking"].map((item) => (
-              <li key={item} className="flex items-start gap-2.5">
-                <PixelCheckCircle aria-hidden="true" className="mt-0.5 size-4 flex-none text-ember" />
+              <li key={item} className="flex items-center gap-2.5">
+                <CheckCircle2 aria-hidden="true" className="size-4 flex-none text-green" />
                 <span>{item}</span>
               </li>
             ))}
           </ul>
-          <a href={SITE.issues} target="_blank" rel="noreferrer" className="mt-5 inline-block text-sm text-ember hover:underline">
-            Something not working? Open an issue on GitHub →
+          <a href={SITE.issues} target="_blank" rel="noreferrer" className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-orange hover:underline">
+            Something not working? Open an issue on GitHub
+            <ArrowUpRight className="size-4" aria-hidden="true" />
           </a>
         </section>
       </main>

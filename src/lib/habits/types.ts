@@ -155,7 +155,7 @@ export interface HabitSettings {
   respectDND?: boolean | undefined;
   preTaskReminderOffsetMinutes?: number | undefined;
   autoBackupHistoryEnabled?: boolean | undefined;
-  themeMode?: "classic" | "minimal" | "expressive" | undefined;
+  themeMode?: "light" | "dark" | "classic" | "minimal" | "expressive" | undefined;
   solarCircadianGlide?: boolean | undefined;
   rolloverHour?: number | undefined;
   todayShowNextUp?: boolean | undefined;
@@ -172,7 +172,7 @@ export const DEFAULT_SETTINGS: HabitSettings = {
   respectDND: true,
   preTaskReminderOffsetMinutes: 5,
   autoBackupHistoryEnabled: true,
-  themeMode: "classic",
+  themeMode: "light",
   solarCircadianGlide: true,
   rolloverHour: 0,
   todayLayoutVersion: 1,
